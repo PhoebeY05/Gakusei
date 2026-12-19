@@ -2,7 +2,7 @@ import { PiggyBank, TrendingUp } from "lucide-react";
 import { useState } from "react";
 
 import type { Dashboard } from "@/api/client";
-import { useDashboard } from "@/api/hooks";
+import { useDashboard, useForecast } from "@/api/hooks";
 import {
     Card,
     CardContent,
@@ -19,6 +19,8 @@ import { useCountUp } from "@/lib/count-up";
 import { countryName } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+
+const DANGER_TEXT = "text-[oklch(0.48_0.19_25)] dark:text-[oklch(0.78_0.17_25)]";
 
 function eur(minor: number) {
   return formatMoney(minor, "EUR");
@@ -78,7 +80,7 @@ function CategoryBudgets({ data }: { data: Dashboard }) {
                       <span
                         className={cn(
                           "tabular-nums",
-                          over ? "text-danger" : "text-muted-foreground",
+                          over ? DANGER_TEXT : "text-muted-foreground",
                         )}
                       >
                         {eur(c.spent_eur_minor)} / {eur(c.budget_eur_minor!)}
@@ -88,7 +90,7 @@ function CategoryBudgets({ data }: { data: Dashboard }) {
                 })}
             </div>
             {overBudget.length > 0 && (
-              <p className="rounded-md bg-danger/10 px-3 py-2 text-sm text-danger">
+              <p className={cn("rounded-md bg-danger/10 px-3 py-2 text-sm", DANGER_TEXT)}>
                 Over budget: {overBudget.map((c) => c.category_name).join(", ")}
               </p>
             )}
@@ -190,6 +192,25 @@ const MONTH_OPTIONS = [
   { value: "2026-08-01", label: "August 2026" },
 ];
 
+function ForecastWarning({ month }: { month: string }) {
+  const forecast = useForecast(month || undefined);
+  const over = (forecast.data?.categories ?? []).filter((c) => c.over_budget);
+  if (over.length === 0) return null;
+  return (
+    <div className="rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+      <span className="font-medium">Heads up:</span>{" "}
+      {over
+        .map(
+          (c) =>
+            `${c.category_name} is on track for ${eur(c.projected_eur_minor)}` +
+            (c.budget_eur_minor ? ` (budget ${eur(c.budget_eur_minor)})` : ""),
+        )
+        .join("; ")}
+      .
+    </div>
+  );
+}
+
 export function DashboardPage() {
   const [month, setMonth] = useState("");
   const dash = useDashboard(month || undefined);
@@ -244,6 +265,8 @@ export function DashboardPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {header}
+
+      <ForecastWarning month={month} />
 
       <div className="grid gap-4 md:grid-cols-3">
         <HeadlineTotal data={data} />

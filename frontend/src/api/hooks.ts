@@ -219,6 +219,20 @@ export function useSetEmergencyTarget() {
   });
 }
 
+export function useForecast(month?: string) {
+  return useQuery({
+    queryKey: ["forecast", month ?? "current"],
+    queryFn: () => api.getForecast(month),
+  });
+}
+
+export function useRunway() {
+  return useMutation({
+    mutationFn: (body: Parameters<typeof api.getRunway>[0]) =>
+      api.getRunway(body),
+  });
+}
+
 // --- Recurring ---
 
 export function useRecurring() {

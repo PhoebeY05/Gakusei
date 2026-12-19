@@ -287,6 +287,50 @@ class GoalTarget(BaseModel):
     target_eur_minor: int = Field(..., ge=0)
 
 
+# --- Forecast / runway ---
+
+
+class CategoryForecastOut(BaseModel):
+    category_id: int | None
+    category_name: str
+    spent_eur_minor: int
+    projected_eur_minor: int
+    budget_eur_minor: int | None
+    basis: str
+    over_budget: bool
+
+
+class ForecastOut(BaseModel):
+    month: date
+    days_elapsed: int
+    days_total: int
+    spent_eur_minor: int
+    projected_eur_minor: int
+    categories: list[CategoryForecastOut]
+
+
+class RunwayRequest(BaseModel):
+    current_balance_eur_minor: int = Field(..., ge=0)
+    planned_topups_eur_minor: int = Field(default=0, ge=0)
+    buffer_eur_minor: int = Field(default=20000, ge=0)
+    end_date: date = date(2027, 5, 31)
+
+
+class RunwayOut(BaseModel):
+    as_of: date
+    end_date: date
+    days_remaining: int
+    daily_rate_eur_minor: int
+    current_balance_eur_minor: int
+    planned_topups_eur_minor: int
+    projected_spend_eur_minor: int
+    projected_ending_eur_minor: int
+    buffer_eur_minor: int
+    months_remaining: float
+    suggested_monthly_transfer_sgd_minor: int
+    lasts_until_end: bool
+
+
 # --- Recurring ---
 
 

@@ -14,6 +14,7 @@ import { GoalsPage } from "@/pages/goals-page";
 import { ImportsPage } from "@/pages/imports-page";
 import { RecurringPage } from "@/pages/recurring-page";
 import { ReviewPage } from "@/pages/review-page";
+import { RunwayPage } from "@/pages/runway-page";
 import { SettingsPage } from "@/pages/settings-page";
 import { TransactionsPage } from "@/pages/transactions-page";
 import { TripsPage } from "@/pages/trips-page";
@@ -26,6 +27,7 @@ const REAL_PAGES: Record<string, () => ReactNode> = {
   "/trips": () => <TripsPage />,
   "/recurring": () => <RecurringPage />,
   "/imports": () => <ImportsPage />,
+  "/runway": () => <RunwayPage />,
   "/goals": () => <GoalsPage />,
   "/settings": () => <SettingsPage />,
 };

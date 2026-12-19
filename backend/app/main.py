@@ -17,6 +17,7 @@ from app.routers import (
     categories,
     dashboard,
     events,
+    forecast,
     fx,
     health,
     imports,
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(review.router)
     app.include_router(recurring.router)
     app.include_router(dashboard.router)
+    app.include_router(forecast.router)
     app.include_router(events.router)
     app.include_router(settings_router.router)
     return app

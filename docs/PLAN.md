@@ -444,4 +444,23 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   detector 0 on dashboard + goals.
   - Note: Vite warns Recharts pushes the bundle >500kB gzip; fine for a local app, could be
     code-split later.
-- Task 13 next (predictions: month-end forecast + semester runway).
+- **Task 13 — done.** Predictions: month-end forecast + semester runway. Forecast service
+  (`app/forecast/service.py`): `forecast_month` projects each category to month-end from a
+  variable run-rate (median daily spend over a 28-day window, needs >=10 days WITH spend,
+  else falls back to the category budget) plus a recurring daily load, and flags over-budget
+  categories; `semester_runway` projects the end-of-May balance from current balance +
+  planned top-ups - projected spend, computes days/months remaining, a safety buffer, and a
+  suggested monthly SGD transfer to stay above the buffer. Simple explainable stats, no ML.
+  Endpoints: /forecast (typed response models), /runway (POST). Frontend: Dashboard forecast
+  "Heads up" warning banner (projected over-budget categories) + month selector reuse; Runway
+  page (balance/top-ups/buffer inputs, dropdown-first where constrained, auto-runs on mount,
+  result card with last-until-May vs run-short state, projected-balance breakdown, suggested
+  SGD transfer; count-up headline). Fixed the -EUR sign display on the projected ending line.
+  Fixed 4 Impeccable low-contrast findings (warning "run short" title + danger negative/over-
+  budget text) by switching to the darker oklch danger/warning foregrounds already used in
+  imports/recurring status styles. Tests: 128 backend (forecast run-rate/fallback/recurring-
+  load/over-budget/runway/transfer-suggestion), 21 frontend. Verified live: seeded over-budget
+  Social + raised run-rate -> dashboard shows the forecast warning and over-budget banner,
+  runway shows "You may run short before May" with the negative projected balance and an SGD
+  transfer suggestion; detector 0 on / and /runway.
+- Task 14 next (trip recommendations: cost indices + trip planner).

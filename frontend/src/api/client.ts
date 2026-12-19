@@ -30,6 +30,9 @@ export type RecurringOccurrence =
   components["schemas"]["RecurringOccurrenceOut"];
 export type Dashboard = components["schemas"]["DashboardOut"];
 export type SavingsGoal = components["schemas"]["SavingsGoalOut"];
+export type Forecast = components["schemas"]["ForecastOut"];
+export type Runway = components["schemas"]["RunwayOut"];
+export type RunwayRequest = components["schemas"]["RunwayRequest"];
 
 export class ApiError extends Error {
   constructor(
@@ -110,6 +113,10 @@ export const api = {
 
   getDashboard: (month?: string) =>
     request<Dashboard>(`/dashboard${month ? `?month=${month}` : ""}`),
+  getForecast: (month?: string) =>
+    request<Forecast>(`/forecast${month ? `?month=${month}` : ""}`),
+  getRunway: (body: RunwayRequest) =>
+    request<Runway>("/runway", { method: "POST", body: JSON.stringify(body) }),
   setBudget: (body: { category_id: number; month: string; amount_eur_minor: number }) =>
     request("/budgets", { method: "POST", body: JSON.stringify(body) }),
   copyLastMonthBudgets: (month: string) =>
