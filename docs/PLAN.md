@@ -160,8 +160,13 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   default EUR. Stored as minor units.
 - **Category** matched loosely against category names/slugs; unknown/blank ->
   Uncategorised + review flag.
-- **Date** defaults to the file's date, else today; accepts `YYYY-MM-DD` and
-  `DD/MM/YYYY`.
+- **Date** defaults to today (the import date); a per-line date overrides.
+  Accepts `YYYY-MM-DD` and `DD/MM/YYYY`. (No file-mtime fallback — mtime is
+  misleading for a file appended over several days.)
+- **Freshness:** event-driven import (instant on file drop or append, Task 7)
+  plus a startup catch-up scan for anything added while the app was closed. No
+  fixed daily timer — event + catch-up is strictly more up-to-date than a
+  once-a-day sweep.
 - **Country** defaults to the day's location (Task 4); a 2-letter code overrides.
 - **Currency** trailing field is an alternative to embedding it in the amount.
 - Blank lines and `#` comments ignored. A malformed line is reported and skipped;
