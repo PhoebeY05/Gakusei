@@ -18,6 +18,7 @@ from app.models.base import (
     TimePrecision,
     TransactionKind,
 )
+from app.models.category_rule import MatchType
 
 # --- Accounts ---
 
@@ -48,6 +49,19 @@ class CategoryOut(BaseModel):
     sort_order: int
     is_system: bool
     is_archived: bool
+
+
+class CategoryCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=80)
+    group: CategoryGroup = CategoryGroup.spending
+    color_token: str = Field(..., min_length=1, max_length=40)
+    sort_order: int = 100
+
+
+class CategoryUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    color_token: str | None = Field(default=None, min_length=1, max_length=40)
+    sort_order: int | None = None
 
 
 # --- Location periods / trips ---
@@ -193,11 +207,73 @@ class CategoryRuleOut(BaseModel):
 
     id: int
     pattern: str
-    match_type: str
+    match_type: MatchType
     category_id: int
     priority: int
     is_user: bool
     enabled: bool
+
+
+class CategoryRuleCreate(BaseModel):
+    pattern: str = Field(..., min_length=1, max_length=200)
+    match_type: MatchType = MatchType.contains
+    category_id: int
+    priority: int = 200
+    enabled: bool = True
+
+
+class CategoryRuleUpdate(BaseModel):
+    pattern: str | None = Field(default=None, min_length=1, max_length=200)
+    match_type: MatchType | None = None
+    category_id: int | None = None
+    priority: int | None = None
+    enabled: bool | None = None
+
+
+# --- Trip profiles ---
+
+
+class ProfileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    inbox_dir: str | None
+    home_country: str
+    home_timezone: str
+    primary_currency: str
+    secondary_currency: str
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class SettingsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    inbox_dir: str | None
+    home_country: str
+    home_timezone: str
+    primary_currency: str
+    secondary_currency: str
+
+
+class ProfileCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    inbox_dir: str | None = Field(default=None, max_length=1024)
+    home_country: str | None = Field(default=None, min_length=2, max_length=2)
+    home_timezone: str | None = Field(default=None, min_length=1, max_length=64)
+    primary_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    secondary_currency: str | None = Field(default=None, min_length=3, max_length=3)
+
+
+class ProfileUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    inbox_dir: str | None = Field(default=None, max_length=1024)
+    home_country: str | None = Field(default=None, min_length=2, max_length=2)
+    home_timezone: str | None = Field(default=None, min_length=1, max_length=64)
+    primary_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    secondary_currency: str | None = Field(default=None, min_length=3, max_length=3)
 
 
 # --- Analytics / budgets / goals ---

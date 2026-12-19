@@ -1,8 +1,8 @@
 import { CheckCircle2, TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { Runway } from "@/api/client";
-import { useRunway } from "@/api/hooks";
+import type { LocationPeriod, Runway } from "@/api/client";
+import { useLocations, useRunway } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import {
     Card,
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 const DANGER_TEXT = "text-[oklch(0.48_0.19_25)] dark:text-[oklch(0.78_0.17_25)]";
 const WARNING_TEXT = "text-[oklch(0.45_0.12_75)] dark:text-[oklch(0.85_0.14_75)]";
+const SUCCESS_TEXT = "text-[oklch(0.42_0.13_150)] dark:text-[oklch(0.82_0.15_150)]";
 
 function eur(minor: number) {
   return formatMoney(minor, "EUR");
@@ -51,6 +52,10 @@ function Line({
 }
 
 function Result({ r }: { r: Runway }) {
+  const endLabel = new Date(`${r.end_date}T00:00:00`).toLocaleDateString(
+    undefined,
+    { year: "numeric", month: "long", day: "numeric" },
+  );
   return (
     <Card>
       <CardHeader>
@@ -58,7 +63,7 @@ function Result({ r }: { r: Runway }) {
           as="h2"
           className={cn(
             "flex items-center gap-2",
-            r.lasts_until_end ? "text-success" : WARNING_TEXT,
+            r.lasts_until_end ? SUCCESS_TEXT : WARNING_TEXT,
           )}
         >
           {r.lasts_until_end ? (
@@ -67,8 +72,8 @@ function Result({ r }: { r: Runway }) {
             <TriangleAlert className="size-5" />
           )}
           {r.lasts_until_end
-            ? "Your money should last until May"
-            : "You may run short before May"}
+            ? `Your money should last until ${endLabel}`
+            : `You may run short before ${endLabel}`}
         </CardTitle>
         <CardDescription>
           {r.days_remaining} days to {r.end_date}, at an estimated{" "}
@@ -80,11 +85,11 @@ function Result({ r }: { r: Runway }) {
           <Line label="Current balance" value={eur(r.current_balance_eur_minor)} />
           <Line label="Planned top-ups" value={eur(r.planned_topups_eur_minor)} />
           <Line
-            label="Projected spend to May"
+            label={`Projected spend to ${r.end_date}`}
             value={`− ${eur(r.projected_spend_eur_minor)}`}
           />
           <Line
-            label="Projected balance on 31 May"
+            label={`Projected balance on ${r.end_date}`}
             value={formatMoney(r.projected_ending_eur_minor, "EUR", {
               sign: true,
             })}
@@ -103,7 +108,7 @@ function Result({ r }: { r: Runway }) {
             to stay above your buffer.
           </div>
         ) : (
-          <div className="mt-4 rounded-md bg-success/10 px-4 py-3 text-sm text-success">
+          <div className={cn("mt-4 rounded-md bg-success/10 px-4 py-3 text-sm", SUCCESS_TEXT)}>
             No transfer needed — you're projected to stay above your buffer.
           </div>
         )}
@@ -114,11 +119,21 @@ function Result({ r }: { r: Runway }) {
 
 export function RunwayPage() {
   const runway = useRunway();
+  const locations = useLocations();
+  const inferredEndDate = useMemo(() => {
+    const endDates = (locations.data ?? [])
+      .filter((location: LocationPeriod) => !location.is_base && location.end_utc)
+      .map((location) => location.end_utc!.slice(0, 10))
+      .sort();
+    return endDates.at(-1) ?? null;
+  }, [locations.data]);
   const [balance, setBalance] = useState("2000");
   const [topups, setTopups] = useState("0");
   const [buffer, setBuffer] = useState("200");
+  const [selectedEndDate, setSelectedEndDate] = useState<string | null>(null);
+  const endDate = selectedEndDate ?? inferredEndDate ?? "2027-05-31";
 
-  function run() {
+  const run = useCallback((targetEndDate = endDate) => {
     const b = toMinorUnits(balance);
     const t = toMinorUnits(topups);
     const buf = toMinorUnits(buffer);
@@ -127,9 +142,9 @@ export function RunwayPage() {
       current_balance_eur_minor: b,
       planned_topups_eur_minor: t ?? 0,
       buffer_eur_minor: buf ?? 20000,
-      end_date: "2027-05-31",
+      end_date: targetEndDate,
     });
-  }
+  }, [balance, buffer, endDate, runway.mutate, topups]);
 
   // Run once on mount with the defaults so the page isn't empty.
   useEffect(() => {
@@ -137,12 +152,25 @@ export function RunwayPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const previousInferredDate = useRef(inferredEndDate);
+  useEffect(() => {
+    if (
+      !selectedEndDate &&
+      inferredEndDate &&
+      previousInferredDate.current !== inferredEndDate
+    ) {
+      run(inferredEndDate);
+    }
+    previousInferredDate.current = inferredEndDate;
+  }, [inferredEndDate, run, selectedEndDate]);
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Runway</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Will your money last until May, and how much to transfer from Singapore.
+          See if your money will last to the date you choose, and how much to
+          transfer from Singapore.
         </p>
       </div>
 
@@ -154,7 +182,13 @@ export function RunwayPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-3 sm:grid-cols-3">
+          {locations.isError && (
+            <p role="alert" className={cn("mb-3 text-sm", DANGER_TEXT)}>
+              Trip dates could not be loaded. Choose a target date manually or check
+              the Trips page; the default date is 31 May 2027.
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="rw-balance">Current balance (€)</Label>
               <Input
@@ -182,8 +216,21 @@ export function RunwayPage() {
                 onChange={(e) => setBuffer(e.target.value)}
               />
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="rw-end-date">Target date</Label>
+              <Input
+                id="rw-end-date"
+                type="date"
+                value={endDate}
+                onChange={(e) => {
+                  if (!e.target.value) return;
+                  setSelectedEndDate(e.target.value);
+                  run(e.target.value);
+                }}
+              />
+            </div>
           </div>
-          <Button className="mt-4" onClick={run} disabled={runway.isPending}>
+          <Button className="mt-4" onClick={() => run()} disabled={runway.isPending}>
             {runway.isPending ? "Calculating…" : "Recalculate"}
           </Button>
         </CardContent>

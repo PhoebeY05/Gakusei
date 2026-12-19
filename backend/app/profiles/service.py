@@ -78,8 +78,14 @@ def create_profile(
     """
     fields = _defaults()
     fields.update({k: v for k, v in data.items() if v is not None})
-    if not fields.get("name"):
+    fields["name"] = str(fields.get("name", "")).strip()
+    if not fields["name"]:
         raise ProfileError("A profile needs a name")
+    if fields.get("inbox_dir") is not None:
+        inbox_dir = str(fields["inbox_dir"]).strip()
+        if not inbox_dir:
+            raise ProfileError("Watched folder cannot be blank")
+        fields["inbox_dir"] = inbox_dir
     profile = TripProfile(
         name=fields["name"],
         inbox_dir=fields.get("inbox_dir"),
@@ -115,8 +121,17 @@ def update_profile(
     if profile is None:
         raise ProfileError(f"Profile {profile_id} does not exist")
     for field in _EDITABLE_FIELDS:
-        if field in data and data[field] is not None:
-            setattr(profile, field, data[field])
+        if field in data:
+            value = data[field]
+            if field == "inbox_dir" and value is None:
+                setattr(profile, field, None)
+            elif value is not None:
+                value = value.strip() if field == "name" else value
+                if field == "name" and not value:
+                    raise ProfileError("A profile needs a name")
+                if field == "inbox_dir" and not value.strip():
+                    raise ProfileError("Watched folder cannot be blank")
+                setattr(profile, field, value)
     session.commit()
     session.refresh(profile)
     return profile

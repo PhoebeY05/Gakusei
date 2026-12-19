@@ -19,15 +19,18 @@ it accurate, then understand your spending.
   your machine.
 - Your data lives in a local database that is backed up daily and before every update.
 
-### The trip profile (Settings)
-Everything trip-specific is configurable and editable at any time, so the app works for any
-trip, destination, or person. Sensible defaults are there from the start:
-- **Base country** and its timezone — your default location; trips override it.
-- **Trip dates** — frame the runway and forecast horizons.
-- **Home currency** (where money is funded from) and **display/spending currency** — shown
-  side by side everywhere.
-- **Budget currency** — defaults to the display currency.
-- **Accounts, categories, budgets** — add and rename freely.
+### Trip profiles (Settings)
+A default profile is active when you first open the app. Create profiles in Settings and
+switch between them from Settings or the selector in the header. Each profile has its own
+transactions, trips, import history, budgets, savings goals, recurring costs, and settings:
+- **Profile name** and **watched folder**.
+- **Home country** and **timezone** — the default location; trips override it.
+- **Primary and secondary currencies** — shown side by side throughout the app.
+
+Accounts, categories, category rules, exchange rates, and destination cost data are shared
+between profiles. Categories and their automatic rules can be added, renamed, recoloured,
+reordered, and managed from Settings. System categories and the Emergency fund category are
+protected from deletion.
 
 ### Dropdown-first input
 Anywhere a value comes from a fixed set — currency, country, city, month, day, category,
@@ -116,8 +119,8 @@ transactions are skipped, so re-importing the same statement, or the same transa
 second format, adds nothing. If a single row can't be read, it is skipped and reported while
 the rest of the file still imports.
 
-You can upload on the **Imports page**, which shows each file's status, counts, and any
-warnings.
+On the **Transactions page**, choose **Import** to open the upload panel. It shows each file's
+status, imported/duplicate/skipped counts, warnings, and recent import history.
 
 ## Automatic watched folder
 
@@ -126,9 +129,10 @@ Save a statement or cash file into one folder and it imports by itself within se
 notification — no manual upload.
 
 ### How it works
-- The app watches an inbox folder (set in Settings; it defaults to an iCloud Drive "Bank
-  Statements" folder) and waits for a file to finish writing before importing it, which
-  handles partial writes and iCloud placeholders.
+- The app watches the active profile's inbox folder (editable in Settings; the default is an
+  iCloud Drive "Bank Statements" folder) and waits for a file to finish writing before
+  importing it, which handles partial writes and iCloud placeholders. Switching profiles
+  also switches the watched folder.
 - After import the file is moved to a `processed` folder, or to a `failed` folder with a short
   text file explaining why.
 - On startup the app scans for anything added while it was closed, so nothing is missed.
@@ -195,6 +199,8 @@ with one keypress, and that correction sticks for similar transactions in the fu
 - When you assign a category in the review inbox, the app can create a rule from that merchant
   and apply it to other matching transactions, so one correction fixes both past and future
   ones.
+- In **Settings → Categories & rules**, you can manage shared categories and rules directly.
+  Rule category and match type are selected from dropdowns.
 
 ## Recurring expenses
 
@@ -279,8 +285,9 @@ For each category the app estimates where you'll finish the month:
 The **Runway page** answers "will my money last, and how much should I top up?"
 - You enter your current balance, any planned top-ups, and a safety buffer you want to stay
   above.
-- The app projects your balance to the end of the trip (current balance plus top-ups, minus
-  projected spending) and tells you whether you're set or may run short.
+- Choose a target date; it defaults to the latest dated trip end, or 31 May 2027 when there
+  is no dated trip. The app projects your balance to that date (current balance plus top-ups,
+  minus projected spending) and tells you whether you're set or may run short.
 - If you might run short, it suggests a regular top-up from your home currency, sized to keep
   you above your buffer until the end of the trip at the current exchange rate.
 
@@ -334,15 +341,16 @@ database to free up space.
 | --- | --- |
 | Add a cash expense fast | Quick-add (⌘K) |
 | Record cash without opening the app | Drop a `cash.txt` line in the watched folder |
-| Import a bank/wallet statement | Drop it in the watched folder, or upload on the Imports page |
+| Import a bank/wallet statement | Drop it in the active profile's watched folder, or choose Import on Transactions |
 | Keep travel spending separate | Define trips on the Trips page |
 | Stop a transfer counting as spending | It's auto-detected; fix one-sided ones in the inbox |
 | Fix a wrong category for good | Correct it in the review inbox |
+| Manage categories and automatic rules | Settings → Categories & rules |
 | Track rent/subscriptions | Add a recurring template |
 | Set and track budgets | Budgets on the dashboard; copy last month |
 | Save toward an emergency fund | Emergency fund goal |
 | See where money goes | Dashboard: category, country, base vs trips, trend |
 | Know if I'll overspend this month | Forecast "Heads up" banner |
-| Know how much to transfer from home | Runway page |
+| Know how much to transfer from home by a chosen date | Runway page |
 | Budget a new destination before I go | Trip planner page |
 | Keep a copy of my trip after clearing data | Journey report (Settings → Export / Report) |

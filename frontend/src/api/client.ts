@@ -8,6 +8,14 @@ const BASE = "/api";
 
 export type Account = components["schemas"]["AccountOut"];
 export type Category = components["schemas"]["CategoryOut"];
+export type CategoryCreate = components["schemas"]["CategoryCreate"];
+export type CategoryUpdate = components["schemas"]["CategoryUpdate"];
+export type CategoryRule = components["schemas"]["CategoryRuleOut"];
+export type CategoryRuleCreate = components["schemas"]["CategoryRuleCreate"];
+export type CategoryRuleUpdate = components["schemas"]["CategoryRuleUpdate"];
+export type Profile = components["schemas"]["ProfileOut"];
+export type ProfileCreate = components["schemas"]["ProfileCreate"];
+export type ProfileUpdate = components["schemas"]["ProfileUpdate"];
 export type Transaction = components["schemas"]["TransactionOut"];
 export type TransactionList = components["schemas"]["TransactionList"];
 export type TransactionCreate = components["schemas"]["TransactionCreate"];
@@ -125,6 +133,45 @@ async function downloadBlob(
 export const api = {
   listAccounts: () => request<Account[]>("/accounts"),
   listCategories: () => request<Category[]>("/categories"),
+  createCategory: (body: CategoryCreate) =>
+    request<Category>("/categories", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateCategory: (id: number, body: CategoryUpdate) =>
+    request<Category>(`/categories/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteCategory: (id: number) =>
+    request<void>(`/categories/${id}`, { method: "DELETE" }),
+  listCategoryRules: () => request<CategoryRule[]>("/categories/rules"),
+  createCategoryRule: (body: CategoryRuleCreate) =>
+    request<CategoryRule>("/categories/rules", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateCategoryRule: (id: number, body: CategoryRuleUpdate) =>
+    request<CategoryRule>(`/categories/rules/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteCategoryRule: (id: number) =>
+    request<void>(`/categories/rules/${id}`, { method: "DELETE" }),
+  listProfiles: () => request<Profile[]>("/profiles"),
+  getActiveProfile: () => request<Profile>("/profiles/active"),
+  createProfile: (body: ProfileCreate) =>
+    request<Profile>("/profiles", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateProfile: (id: number, body: ProfileUpdate) =>
+    request<Profile>(`/profiles/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  activateProfile: (id: number) =>
+    request<Profile>(`/profiles/${id}/activate`, { method: "POST" }),
   listTransactions: (params?: {
     account_id?: number;
     category_id?: number;

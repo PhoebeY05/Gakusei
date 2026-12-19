@@ -6,6 +6,12 @@ import {
 
 import {
     api,
+    type CategoryCreate,
+    type CategoryRuleCreate,
+    type CategoryRuleUpdate,
+    type CategoryUpdate,
+    type ProfileCreate,
+    type ProfileUpdate,
     type ReportRequest,
     type TransactionCreate,
     type TransactionKind,
@@ -15,6 +21,9 @@ import {
 export const queryKeys = {
   accounts: ["accounts"] as const,
   categories: ["categories"] as const,
+  categoryRules: ["categories", "rules"] as const,
+  profiles: ["profiles"] as const,
+  activeProfile: ["profiles", "active"] as const,
   transactions: (filters?: Record<string, unknown>) =>
     ["transactions", filters ?? {}] as const,
 };
@@ -32,6 +41,68 @@ export function useCategories() {
     queryKey: queryKeys.categories,
     queryFn: api.listCategories,
     staleTime: 5 * 60_000,
+  });
+}
+
+export function useCategoryRules() {
+  return useQuery({
+    queryKey: queryKeys.categoryRules,
+    queryFn: api.listCategoryRules,
+  });
+}
+
+function invalidateCategories(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: queryKeys.categories });
+  qc.invalidateQueries({ queryKey: queryKeys.categoryRules });
+}
+
+export function useCreateCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CategoryCreate) => api.createCategory(body),
+    onSuccess: () => invalidateCategories(qc),
+  });
+}
+
+export function useUpdateCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: CategoryUpdate }) =>
+      api.updateCategory(id, body),
+    onSuccess: () => invalidateCategories(qc),
+  });
+}
+
+export function useDeleteCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteCategory(id),
+    onSuccess: () => invalidateCategories(qc),
+  });
+}
+
+export function useCreateCategoryRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CategoryRuleCreate) => api.createCategoryRule(body),
+    onSuccess: () => invalidateCategories(qc),
+  });
+}
+
+export function useUpdateCategoryRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: CategoryRuleUpdate }) =>
+      api.updateCategoryRule(id, body),
+    onSuccess: () => invalidateCategories(qc),
+  });
+}
+
+export function useDeleteCategoryRule() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteCategoryRule(id),
+    onSuccess: () => invalidateCategories(qc),
   });
 }
 
@@ -130,6 +201,72 @@ export function useSettings() {
     queryKey: ["settings"],
     queryFn: api.getSettings,
     staleTime: Infinity,
+  });
+}
+
+// --- Profiles ---
+
+export function useProfiles() {
+  return useQuery({ queryKey: queryKeys.profiles, queryFn: api.listProfiles });
+}
+
+export function useActiveProfile() {
+  return useQuery({
+    queryKey: queryKeys.activeProfile,
+    queryFn: api.getActiveProfile,
+  });
+}
+
+function invalidateProfileScope(qc: ReturnType<typeof useQueryClient>) {
+  return Promise.all(
+    [
+      ["transactions"],
+      ["locations"],
+      ["dashboard"],
+      ["forecast"],
+      ["recurring"],
+      ["imports"],
+      ["review"],
+      ["report"],
+      ["settings"],
+    ].map((queryKey) => qc.invalidateQueries({ queryKey })),
+  );
+}
+
+export function useCreateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProfileCreate) => api.createProfile(body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.profiles }),
+  });
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: ProfileUpdate }) =>
+      api.updateProfile(id, body),
+    onSuccess: () => {
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.profiles }),
+        qc.invalidateQueries({ queryKey: queryKeys.activeProfile }),
+        invalidateProfileScope(qc),
+      ]);
+    },
+  });
+}
+
+export function useActivateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.activateProfile(id),
+    onSuccess: () => {
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: queryKeys.profiles }),
+        qc.invalidateQueries({ queryKey: queryKeys.activeProfile }),
+        invalidateProfileScope(qc),
+      ]);
+    },
   });
 }
 

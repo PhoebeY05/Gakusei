@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-    ArrowLeftRight,
     CalendarClock,
     Compass,
     LayoutDashboard,
@@ -15,8 +14,9 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { useReviewCount } from "@/api/hooks";
+import { useActiveProfile, useReviewCount } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
+import { ProfileSwitcher } from "@/features/profiles/profile-switcher";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +34,6 @@ const NAV: NavItem[] = [
   { to: "/trips", label: "Trips", icon: <Plane /> },
   { to: "/trip-planner", label: "Trip planner", icon: <Compass /> },
   { to: "/recurring", label: "Recurring", icon: <CalendarClock /> },
-  { to: "/imports", label: "Imports", icon: <ArrowLeftRight /> },
   { to: "/runway", label: "Runway", icon: <TrendingUp /> },
   { to: "/goals", label: "Goals", icon: <PiggyBank /> },
   { to: "/settings", label: "Settings", icon: <Settings /> },
@@ -59,6 +58,7 @@ function ThemeToggle() {
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const reviewCount = useReviewCount();
+  const activeProfile = useActiveProfile();
   const pendingReview = reviewCount.data?.count ?? 0;
 
   return (
@@ -70,7 +70,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <div className="leading-tight">
             <p className="text-sm font-semibold">Budget Tracker</p>
-            <p className="text-xs text-muted-foreground">Dublin 2027</p>
+            <p className="text-xs text-muted-foreground">
+              {activeProfile.data?.name ?? "Trip profile"}
+            </p>
           </div>
         </div>
         <nav className="mt-2 flex flex-1 flex-col gap-0.5">
@@ -110,7 +112,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="text-sm font-semibold">Budget Tracker</span>
           </div>
           <div className="hidden md:block" />
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            <ProfileSwitcher />
+            <ThemeToggle />
+          </div>
         </header>
         <main className="min-h-0 flex-1 overflow-auto p-4 md:p-6">
           {children}

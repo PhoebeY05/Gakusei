@@ -18,7 +18,12 @@ vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
   return {
     ...actual,
-    api: { ...actual.api, reviewCount: vi.fn().mockResolvedValue({ count: 0 }) },
+    api: {
+      ...actual.api,
+      reviewCount: vi.fn().mockResolvedValue({ count: 0 }),
+      listProfiles: vi.fn().mockResolvedValue([{ id: 1, name: "Dublin 2027" }]),
+      getActiveProfile: vi.fn().mockResolvedValue({ id: 1, name: "Dublin 2027" }),
+    },
   };
 });
 
@@ -55,6 +60,8 @@ describe("AppShell", () => {
     expect(await screen.findAllByText("Budget Tracker")).not.toHaveLength(0);
     expect(screen.getByRole("link", { name: /transactions/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /trips/i })).toBeInTheDocument();
+    expect(await screen.findByText("Dublin 2027")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /imports/i })).not.toBeInTheDocument();
   });
 
   it("exposes a theme toggle", async () => {

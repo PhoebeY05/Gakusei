@@ -529,4 +529,19 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   category bar chart, Spending by country pie, Trips, Monthly spend); report total
   €3,285.86 / S$4,788.31 reconciled exactly with the live dashboard preview; no data
   mutated (tx/location counts unchanged, no backups written); detector 0 on /settings.
+- **Trip profiles + editable categories + import/runway UX — done.** Added a persisted
+  active `TripProfile` scope to `transactions`, `location_periods`, `import_files`, `budgets`,
+  `savings_goals`, `recurring_templates`, and `recurring_occurrences`. `fx_rates`,
+  `cost_indices`, `categories`, `category_rules`, and `accounts` remain shared. Profile
+  endpoints now list/create/edit/activate profiles; Settings reads the active profile, and
+  changing its watched folder or activating another profile restarts the folder watcher.
+  Shared categories support create/rename/recolour/reorder and rule CRUD; Income, Transfer,
+  Uncategorised, and Emergency categories cannot be deleted. Frontend adds profile editing
+  and quick switching, a category/rule editor, moves statement upload/history into an Import
+  sheet on Transactions, removes the Imports route/sidebar item, and lets the user choose a
+  Runway target date (defaulting to the latest non-base trip end, else 31 May 2027). The
+  generated TypeScript schema was regenerated for these APIs and remains gitignored. Tests:
+  backend `163 passed, 5 skipped`; frontend `33 passed`; `npx tsc --noEmit` and production
+  build pass (existing Recharts chunk-size warning). Verified live on Transactions, Runway,
+  and Settings; Impeccable detector returned `[]` for all three routes.
 - Task 16 next (design revamp: cohesive visual pass across all pages before final hardening).

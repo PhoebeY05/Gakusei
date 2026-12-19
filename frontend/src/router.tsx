@@ -11,7 +11,6 @@ import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
 import { DashboardPage } from "@/pages/dashboard-page";
 import { GoalsPage } from "@/pages/goals-page";
-import { ImportsPage } from "@/pages/imports-page";
 import { RecurringPage } from "@/pages/recurring-page";
 import { ReviewPage } from "@/pages/review-page";
 import { RunwayPage } from "@/pages/runway-page";
@@ -28,7 +27,6 @@ const REAL_PAGES: Record<string, () => ReactNode> = {
   "/trips": () => <TripsPage />,
   "/trip-planner": () => <TripPlannerPage />,
   "/recurring": () => <RecurringPage />,
-  "/imports": () => <ImportsPage />,
   "/runway": () => <RunwayPage />,
   "/goals": () => <GoalsPage />,
   "/settings": () => <SettingsPage />,
@@ -86,12 +84,6 @@ const PAGES: PageDef[] = [
     title: "Recurring",
     description: "Rent and other repeating costs, matched to real payments.",
     plannedFor: "Task 11",
-  },
-  {
-    path: "/imports",
-    title: "Imports",
-    description: "Statement files picked up from your watched folder.",
-    plannedFor: "Task 5",
   },
   {
     path: "/runway",

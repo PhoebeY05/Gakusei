@@ -80,7 +80,7 @@ function HistoryRow({ record }: { record: ImportFileRecord }) {
   );
 }
 
-export function ImportsPage() {
+export function ImportPanel() {
   const imports = useImports();
   const upload = useUploadImport();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -110,15 +110,11 @@ export function ImportsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Imports</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Drop a bank statement or cash file here, or save it to your watched
-          folder (see Settings) to import it automatically.
-        </p>
-      </div>
-
+    <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Drop a bank statement or cash file here, or save it to your watched
+        folder (see Settings) to import it automatically.
+      </p>
       <div
         onDragOver={(e) => {
           e.preventDefault();
