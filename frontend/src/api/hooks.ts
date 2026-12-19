@@ -122,6 +122,48 @@ export function useDeleteLocation() {
   });
 }
 
+// --- Review ---
+
+export function useReview() {
+  return useQuery({ queryKey: ["review"], queryFn: api.listReview });
+}
+
+export function useReviewCount() {
+  return useQuery({
+    queryKey: ["review", "count"],
+    queryFn: api.reviewCount,
+    refetchInterval: 30_000,
+  });
+}
+
+function invalidateReview(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ["review"] });
+  invalidateTx(qc);
+  qc.invalidateQueries({ queryKey: ["categories"] });
+}
+
+export function useResolveReview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: number;
+      body: Parameters<typeof api.resolveReview>[1];
+    }) => api.resolveReview(id, body),
+    onSuccess: () => invalidateReview(qc),
+  });
+}
+
+export function useDismissReview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.dismissReview(id),
+    onSuccess: () => invalidateReview(qc),
+  });
+}
+
 // --- Imports ---
 
 export function useImports() {

@@ -20,6 +20,7 @@ export type LocationPeriodUpdate =
   components["schemas"]["LocationPeriodUpdate"];
 export type ImportResult = components["schemas"]["ImportResultOut"];
 export type ImportFileRecord = components["schemas"]["ImportFileOut"];
+export type ReviewResolve = components["schemas"]["ReviewResolve"];
 
 export class ApiError extends Error {
   constructor(
@@ -94,6 +95,16 @@ export const api = {
     }),
   deleteLocation: (id: number) =>
     request<void>(`/locations/${id}`, { method: "DELETE" }),
+
+  listReview: () => request<TransactionList>("/review"),
+  reviewCount: () => request<{ count: number }>("/review/count"),
+  resolveReview: (id: number, body: ReviewResolve) =>
+    request<Transaction>(`/review/${id}/resolve`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  dismissReview: (id: number) =>
+    request<Transaction>(`/review/${id}/dismiss`, { method: "POST" }),
 
   listImports: () => request<ImportFileRecord[]>("/imports"),
   uploadImport: async (file: File): Promise<ImportResult> => {

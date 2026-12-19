@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.categorize.service import categorize_transaction
 from app.config import get_settings
 from app.fx.enrich import enrich_transaction
 from app.importing.base import (
@@ -217,6 +218,9 @@ class ImportService:
             allow_network=get_settings().fx_allow_network,
         )
         apply_assignment(tx, assign_country(self.session, tx))
+        # Auto-categorise spending rows; unmatched ones flag for review.
+        if tx.kind in (TransactionKind.expense, TransactionKind.refund):
+            categorize_transaction(self.session, tx)
         return "imported"
 
     def _infer_kind(self, row: ParsedRow) -> TransactionKind:

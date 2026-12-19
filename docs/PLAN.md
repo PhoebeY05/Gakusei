@@ -255,4 +255,19 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   SGD 9.43 -> EUR 6.55 (ECB), country IE + statement_country SG + statement_country_mismatch
   flag (no SG trip defined), re-upload = duplicate. Detector flagged a low-contrast success
   badge; fixed to WCAG AA, re-scan 0 findings.
-- Task 6 next (categorisation + review inbox).
+- **Task 6 — done.** Categorisation + review inbox. `category_rules` table + migration
+  (contains/exact/regex match, priority, is_user). Rule engine: normalise merchant text,
+  match by priority (user rules @200 beat seeds @100), no match -> category unset +
+  low_confidence_category review flag; learn_rule creates a user 'contains' rule from a
+  correction and backfills matching unreviewed rows, dedupes by normalised pattern. Seeded
+  starter rules (Tesco/Lidl/Aldi/Dunnes->food, Dublin Bus/Leap/Luas->transport, etc).
+  Categorisation wired into import pipeline and manual create (spending rows only). Review
+  router: list flagged (non-empty review_reasons, unreviewed), count, resolve (set category
+  +optional learn rule, set country as override, clear relevant flags, mark reviewed),
+  dismiss (accept as-is). Frontend: keyboard-first Review inbox (j/k navigate, 1-9 assign
+  category + learn, x dismiss, ? help; reason badges, dual-currency, country dropdown when
+  flagged), sidebar badge count (polls /review/count). Tests: 6 categorize + 6 review API
+  (66 backend); review inbox keyboard flow + app-shell QueryClient wrap (21 frontend).
+  Verified live: YouTrip import (SG mismatch) + uncategorised cash both flagged (badge 2);
+  pressing "3" assigned Food, learned a rule, marked reviewed, badge -> 1; detector 0 findings.
+- Task 7 next (watched folder automation + cash-text parser).

@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.models.account import Account
 from app.models.base import AccountKind, CategoryGroup
 from app.models.category import Category
+from app.models.category_rule import CategoryRule, MatchType
 from app.models.location_period import LocationPeriod
 
 # (slug, display name, group, colour token, sort order)
@@ -103,8 +104,50 @@ def seed_base_location(session: Session) -> None:
     )
 
 
+# (category slug, [merchant substrings]) for starter auto-categorisation rules.
+SEED_RULES: dict[str, list[str]] = {
+    "transport": [
+        "bus mrt", "busmrt", "leap", "dublin bus", "irish rail", "luas",
+        "uber", "bolt", "freenow", "transport for ireland", "grab",
+    ],
+    "food": [
+        "tesco", "lidl", "aldi", "dunnes", "spar", "centra", "supervalu",
+        "marks spencer food", "carrefour", "koi", "heytea", "mcdonald",
+    ],
+    "accommodation": ["rent", "accommodation", "residence", "landlord"],
+    "academic": [
+        "amazon", "book", "printing", "chatgpt", "openai", "spotify",
+        "notion", "github", "coursera",
+    ],
+    "social": ["pub", "bar", "cinema", "guinness", "club", "wetherspoon"],
+}
+
+
+def seed_rules(session: Session) -> None:
+    if session.scalar(select(CategoryRule)) is not None:
+        return  # already seeded
+    cats = {c.slug: c.id for c in session.scalars(select(Category)).all()}
+    for slug, patterns in SEED_RULES.items():
+        category_id = cats.get(slug)
+        if category_id is None:
+            continue
+        for pattern in patterns:
+            session.add(
+                CategoryRule(
+                    pattern=pattern,
+                    match_type=MatchType.contains,
+                    category_id=category_id,
+                    priority=100,
+                    is_user=False,
+                )
+            )
+
+
 def seed_all(session: Session) -> None:
     seed_categories(session)
     seed_cash_accounts(session)
     seed_base_location(session)
+    # Rules need category ids, so commit categories first.
+    session.commit()
+    seed_rules(session)
     session.commit()

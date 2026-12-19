@@ -19,6 +19,7 @@ from app.routers import (
     health,
     imports,
     locations,
+    review,
     transactions,
 )
 from app.startup import initialize
@@ -55,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(fx.router)
     app.include_router(locations.router)
     app.include_router(imports.router)
+    app.include_router(review.router)
     return app
 
 

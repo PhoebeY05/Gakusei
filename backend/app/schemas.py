@@ -173,6 +173,32 @@ class TransactionList(BaseModel):
     total: int
 
 
+# --- Review / categorisation ---
+
+
+class ReviewResolve(BaseModel):
+    """Resolve a flagged transaction in the review inbox."""
+
+    category_id: int | None = None
+    country: str | None = Field(default=None, min_length=2, max_length=2)
+    # When true and a category is set, create a learning rule from the merchant.
+    learn_rule: bool = False
+    apply_to_similar: bool = True
+    mark_reviewed: bool = True
+
+
+class CategoryRuleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    pattern: str
+    match_type: str
+    category_id: int
+    priority: int
+    is_user: bool
+    enabled: bool
+
+
 # --- Imports ---
 
 

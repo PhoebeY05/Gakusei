@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from app.models.account import Account  # noqa: F401
 from app.models.category import Category  # noqa: F401
+from app.models.category_rule import CategoryRule  # noqa: F401
 from app.models.fx_rate import FxRate  # noqa: F401
 from app.models.import_file import ImportFile  # noqa: F401
 from app.models.location_period import LocationPeriod  # noqa: F401
@@ -16,6 +17,7 @@ from app.models.transaction import Transaction  # noqa: F401
 __all__ = [
     "Account",
     "Category",
+    "CategoryRule",
     "FxRate",
     "ImportFile",
     "LocationPeriod",

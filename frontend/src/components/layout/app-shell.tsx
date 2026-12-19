@@ -1,19 +1,20 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  ArrowLeftRight,
-  CalendarClock,
-  LayoutDashboard,
-  ListChecks,
-  Moon,
-  PiggyBank,
-  Plane,
-  Receipt,
-  Settings,
-  Sun,
-  TrendingUp,
+    ArrowLeftRight,
+    CalendarClock,
+    LayoutDashboard,
+    ListChecks,
+    Moon,
+    PiggyBank,
+    Plane,
+    Receipt,
+    Settings,
+    Sun,
+    TrendingUp,
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { useReviewCount } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -55,6 +56,8 @@ function ThemeToggle() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const reviewCount = useReviewCount();
+  const pendingReview = reviewCount.data?.count ?? 0;
 
   return (
     <div className="flex h-full">
@@ -86,7 +89,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               >
                 {item.icon}
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.to === "/review" && pendingReview > 0 && (
+                  <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">
+                    {pendingReview}
+                  </span>
+                )}
               </Link>
             );
           })}

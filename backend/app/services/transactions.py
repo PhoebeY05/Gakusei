@@ -11,11 +11,12 @@ from datetime import UTC
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.categorize.service import categorize_transaction
 from app.config import get_settings
 from app.fx.enrich import enrich_transaction
 from app.location.service import apply_assignment, assign_country
 from app.models.account import Account
-from app.models.base import TimePrecision
+from app.models.base import TimePrecision, TransactionKind
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.money import CURRENCY_EXPONENTS, MoneyError
@@ -97,6 +98,12 @@ def create_transaction(session: Session, payload: TransactionCreate) -> Transact
     # Assign a country from location periods unless the user set one explicitly.
     if not tx.country_is_override:
         apply_assignment(tx, assign_country(session, tx))
+    # If no category was chosen, try rules (spending only); else flag for review.
+    if tx.category_id is None and tx.kind in (
+        TransactionKind.expense,
+        TransactionKind.refund,
+    ):
+        categorize_transaction(session, tx)
     session.commit()
     session.refresh(tx)
     return tx
