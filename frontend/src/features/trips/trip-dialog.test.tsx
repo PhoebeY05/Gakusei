@@ -1,0 +1,75 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { api } from "@/api/client";
+import { TripDialog } from "@/features/trips/trip-dialog";
+
+vi.mock("@/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/client")>();
+  return {
+    ...actual,
+    api: { createTrip: vi.fn(), updateLocation: vi.fn() },
+  };
+});
+
+const mockedApi = vi.mocked(api, true);
+
+function renderDialog() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={qc}>
+      <TripDialog open onClose={vi.fn()} />
+    </QueryClientProvider>,
+  );
+}
+
+describe("TripDialog", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("defaults the timezone from the chosen country", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    await user.selectOptions(screen.getByLabelText("Country"), "PT");
+    expect(screen.getByLabelText("Timezone")).toHaveValue("Europe/Lisbon");
+  });
+
+  it("keeps a manually chosen timezone when the country changes", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    await user.selectOptions(screen.getByLabelText("Timezone"), "UTC");
+    await user.selectOptions(screen.getByLabelText("Country"), "ES");
+    expect(screen.getByLabelText("Timezone")).toHaveValue("UTC");
+  });
+
+  it("requires a name and start before submitting", async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    await user.click(screen.getByRole("button", { name: /add trip/i }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(mockedApi.createTrip).not.toHaveBeenCalled();
+  });
+
+  it("submits a trip with the chosen fields", async () => {
+    mockedApi.createTrip.mockResolvedValue({ id: 1 } as never);
+    const user = userEvent.setup();
+    renderDialog();
+    await user.type(screen.getByLabelText("Name"), "Paris weekend");
+    await user.selectOptions(screen.getByLabelText("Country"), "FR");
+    await user.type(
+      screen.getByLabelText("Start"),
+      "2027-02-14T10:00",
+    );
+    await user.type(screen.getByLabelText("End"), "2027-02-16T20:00");
+    await user.click(screen.getByRole("button", { name: /add trip/i }));
+
+    await waitFor(() =>
+      expect(mockedApi.createTrip).toHaveBeenCalledTimes(1),
+    );
+    const body = mockedApi.createTrip.mock.calls[0][0];
+    expect(body).toMatchObject({ name: "Paris weekend", country: "FR" });
+    expect(body.start_utc).toBeTruthy();
+    expect(body.end_utc).toBeTruthy();
+  });
+});

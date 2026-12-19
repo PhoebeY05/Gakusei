@@ -12,6 +12,7 @@ import { MoneyAmount } from "@/components/money-amount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { countryName } from "@/lib/geo";
 import { toMinorUnits } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -135,6 +136,7 @@ export function TransactionsTable() {
                 <th className="px-4 py-2.5 font-medium">Date</th>
                 <th className="px-4 py-2.5 font-medium">Merchant</th>
                 <th className="px-4 py-2.5 font-medium">Account</th>
+                <th className="px-4 py-2.5 font-medium">Country</th>
                 <th className="px-4 py-2.5 font-medium">Category</th>
                 <th className="px-4 py-2.5 text-right font-medium">Amount</th>
                 <th className="px-4 py-2.5" aria-label="Actions" />
@@ -161,6 +163,19 @@ export function TransactionsTable() {
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">
                     {accountName.get(tx.account_id) ?? tx.account_id}
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <span className="inline-flex items-center gap-1.5">
+                      {countryName(tx.country)}
+                      {tx.review_reasons.includes("ambiguous_country") && (
+                        <span
+                          className="rounded bg-warning/20 px-1 text-xs text-warning"
+                          title="This day crossed a border — confirm in Review"
+                        >
+                          ?
+                        </span>
+                      )}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5">
                     <Select

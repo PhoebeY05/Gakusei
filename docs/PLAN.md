@@ -223,4 +223,19 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   placeholder; wired into the transactions table. Tests: FX resolution/weekend/offline/
   conversion + enrichment (backend 30 total), MoneyAmount (frontend 13 total). Verified
   live: SGD 18.90 -> €13.54 (ECB 0.7162) shown both ways, SGD kept exact; detector 0 findings.
-- Task 4 next (location periods, trips, country tagging).
+- **Task 4 — done.** Location periods, trips, country tagging. `location_periods` table +
+  migration (half-open [start,end) UTC intervals + timezone; is_base flag). Country service:
+  precise instant -> covering trip (trips beat base) else base else home; date-only ->
+  samples the calendar day across all relevant tz boundaries and period edges, single country
+  = unambiguous, >1 = departure country + `ambiguous_country` review flag; statement-country
+  kept as cross-check with `statement_country_mismatch` flag; user override never overwritten
+  by reassignment. SQLite-naive datetimes coerced to UTC on read. Dublin base seeded (Jan 1 –
+  Jun 1 2027). Trips CRUD service with trip-vs-trip overlap rejection (base overlap allowed);
+  create/update/delete trigger reassign_all; country recomputed on tx create and on timing
+  edits. Frontend: bundled country+timezone geo dataset (dropdowns, tz defaults from country),
+  Trips page (timeline of base + trips, create/edit sheet, delete with base protected),
+  Country column in the transactions table with an ambiguous-day marker. Tests: 9 country-
+  assignment (timestamp/date-only/border/DST/override) + 5 trips API (backend 44 total);
+  4 trip-dialog (frontend 17 total). Verified live: Paris 14 Feb 10:00–16 Feb 20:00 ->
+  15 Feb=FR, 16 Feb 21:00=IE, 14 Feb=IE+ambiguous flag; detector 0 findings on both pages.
+- Task 5 next (import pipeline + YouTrip parser).

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.fx.enrich import enrich_transaction
+from app.location.service import apply_assignment, assign_country
 from app.models.account import Account
 from app.models.base import TimePrecision
 from app.models.category import Category
@@ -93,6 +94,9 @@ def create_transaction(session: Session, payload: TransactionCreate) -> Transact
     # Populate dual-currency reporting values (best-effort; offline leaves them
     # unset and they get backfilled later).
     enrich_transaction(session, tx, allow_network=get_settings().fx_allow_network)
+    # Assign a country from location periods unless the user set one explicitly.
+    if not tx.country_is_override:
+        apply_assignment(tx, assign_country(session, tx))
     session.commit()
     session.refresh(tx)
     return tx
@@ -139,6 +143,15 @@ def update_transaction(
         enrich_transaction(
             session, tx, allow_network=get_settings().fx_allow_network
         )
+
+    # Recompute country if the timing changed and the user hasn't fixed it.
+    timing_changed = {
+        "occurred_on",
+        "occurred_at_utc",
+        "time_precision",
+    } & data.keys()
+    if timing_changed and not tx.country_is_override:
+        apply_assignment(tx, assign_country(session, tx))
 
     session.commit()
     session.refresh(tx)

@@ -1,14 +1,14 @@
 import {
-  useMutation,
-  useQuery,
-  useQueryClient,
+    useMutation,
+    useQuery,
+    useQueryClient,
 } from "@tanstack/react-query";
 
 import {
-  api,
-  type TransactionCreate,
-  type TransactionKind,
-  type TransactionUpdate,
+    api,
+    type TransactionCreate,
+    type TransactionKind,
+    type TransactionUpdate,
 } from "@/api/client";
 
 export const queryKeys = {
@@ -76,5 +76,48 @@ export function useDeleteTransaction() {
   return useMutation({
     mutationFn: (id: number) => api.deleteTransaction(id),
     onSuccess: () => invalidateTx(qc),
+  });
+}
+
+// --- Locations / trips ---
+
+export function useLocations() {
+  return useQuery({ queryKey: ["locations"], queryFn: api.listLocations });
+}
+
+function invalidateLocations(qc: ReturnType<typeof useQueryClient>) {
+  // Trips change country tags, so transactions must refetch too.
+  qc.invalidateQueries({ queryKey: ["locations"] });
+  invalidateTx(qc);
+}
+
+export function useCreateTrip() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Parameters<typeof api.createTrip>[0]) =>
+      api.createTrip(body),
+    onSuccess: () => invalidateLocations(qc),
+  });
+}
+
+export function useUpdateLocation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      body,
+    }: {
+      id: number;
+      body: Parameters<typeof api.updateLocation>[1];
+    }) => api.updateLocation(id, body),
+    onSuccess: () => invalidateLocations(qc),
+  });
+}
+
+export function useDeleteLocation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteLocation(id),
+    onSuccess: () => invalidateLocations(qc),
   });
 }

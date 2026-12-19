@@ -10,10 +10,12 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
 import { TransactionsPage } from "@/pages/transactions-page";
+import { TripsPage } from "@/pages/trips-page";
 
 // Real page components replace placeholders as tasks land.
 const REAL_PAGES: Record<string, () => ReactNode> = {
   "/transactions": () => <TransactionsPage />,
+  "/trips": () => <TripsPage />,
 };
 
 const rootRoute = createRootRoute({

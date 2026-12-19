@@ -6,12 +6,17 @@ keyed by the stable ``slug`` (categories) and identity (accounts).
 
 from __future__ import annotations
 
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models.account import Account
 from app.models.base import AccountKind, CategoryGroup
 from app.models.category import Category
+from app.models.location_period import LocationPeriod
 
 # (slug, display name, group, colour token, sort order)
 SEED_CATEGORIES: list[tuple[str, str, CategoryGroup, str, int]] = [
@@ -70,7 +75,36 @@ def seed_cash_accounts(session: Session) -> None:
             )
 
 
+def seed_base_location(session: Session) -> None:
+    """Create the Dublin base period if no base exists yet.
+
+    Spans the exchange semester (Jan 1 – Jun 1, 2027) in the configured home
+    timezone. The user can edit or extend it on the Trips page.
+    """
+    existing_base = session.scalar(
+        select(LocationPeriod).where(LocationPeriod.is_base.is_(True))
+    )
+    if existing_base is not None:
+        return
+    settings = get_settings()
+    tz = ZoneInfo(settings.home_timezone)
+    start = datetime(2027, 1, 1, 0, 0, tzinfo=tz)
+    end = datetime(2027, 6, 1, 0, 0, tzinfo=tz)
+    session.add(
+        LocationPeriod(
+            name="Dublin base",
+            country=settings.home_country,
+            city="Dublin",
+            timezone=settings.home_timezone,
+            start_utc=start.astimezone(ZoneInfo("UTC")),
+            end_utc=end.astimezone(ZoneInfo("UTC")),
+            is_base=True,
+        )
+    )
+
+
 def seed_all(session: Session) -> None:
     seed_categories(session)
     seed_cash_accounts(session)
+    seed_base_location(session)
     session.commit()

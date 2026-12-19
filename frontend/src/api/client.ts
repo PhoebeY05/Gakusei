@@ -13,6 +13,11 @@ export type TransactionList = components["schemas"]["TransactionList"];
 export type TransactionCreate = components["schemas"]["TransactionCreate"];
 export type TransactionUpdate = components["schemas"]["TransactionUpdate"];
 export type TransactionKind = components["schemas"]["TransactionKind"];
+export type LocationPeriod = components["schemas"]["LocationPeriodOut"];
+export type LocationPeriodCreate =
+  components["schemas"]["LocationPeriodCreate"];
+export type LocationPeriodUpdate =
+  components["schemas"]["LocationPeriodUpdate"];
 
 export class ApiError extends Error {
   constructor(
@@ -73,4 +78,18 @@ export const api = {
     }),
   deleteTransaction: (id: number) =>
     request<void>(`/transactions/${id}`, { method: "DELETE" }),
+
+  listLocations: () => request<LocationPeriod[]>("/locations"),
+  createTrip: (body: LocationPeriodCreate) =>
+    request<LocationPeriod>("/locations", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateLocation: (id: number, body: LocationPeriodUpdate) =>
+    request<LocationPeriod>(`/locations/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteLocation: (id: number) =>
+    request<void>(`/locations/${id}`, { method: "DELETE" }),
 };

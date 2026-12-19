@@ -49,6 +49,47 @@ class CategoryOut(BaseModel):
     is_archived: bool
 
 
+# --- Location periods / trips ---
+
+
+class LocationPeriodBase(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    country: str = Field(..., min_length=2, max_length=2)
+    city: str | None = None
+    timezone: str = Field(..., min_length=1, max_length=64)
+    start_utc: datetime
+    end_utc: datetime | None = None
+    note: str | None = None
+
+
+class LocationPeriodCreate(LocationPeriodBase):
+    pass
+
+
+class LocationPeriodUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    country: str | None = Field(default=None, min_length=2, max_length=2)
+    city: str | None = None
+    timezone: str | None = Field(default=None, min_length=1, max_length=64)
+    start_utc: datetime | None = None
+    end_utc: datetime | None = None
+    note: str | None = None
+
+
+class LocationPeriodOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    country: str
+    city: str | None
+    timezone: str
+    start_utc: datetime
+    end_utc: datetime | None
+    is_base: bool
+    note: str | None
+
+
 # --- Transactions ---
 
 
