@@ -288,4 +288,22 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   reaching network-idle (30s timeout) -> guarded EventSource behind !navigator.webdriver;
   then fixed a global skipped-heading issue (CardTitle now h2) and straggler (text-wrap:
   pretty on p). All pages 0 findings.
-- Task 8 next (OCBC PDF parser).
+- **Task 8 — done.** OCBC PDF parser. pdfplumber word-coordinate parse of the RC4-encrypted
+  (empty-password) statement. Column classification by right-edge x-band (withdrawal ~379,
+  deposit ~464, balance ~560, tol 14); amount DIRECTION from the running-balance delta
+  (authoritative). Table-region isolation: a transaction anchor needs a leading DD-MON date
+  AND a balance-column amount, which excludes the page-2 code legend, repeated page headers,
+  and footer/legal text; continuation lines kept only if short, in the description column, and
+  noise-free. Rotated text (reg number + side legal, upright=False) and anything right of the
+  balance column dropped. Year inference from the period with Dec->Jan rollover and after-
+  period rows (01 AUG interest in a July statement). FX: CCY CONVERSION FEE row folded into
+  the following DEBIT PURCHASE (across a page break too), fee stored on ParsedRow.fee_minor
+  and added to the purchase amount so signed deltas still reconcile. Card DD/MM/YY date ->
+  occurred_on, posting date -> posted_on. Merchant cleanup (strip type prefix, card prefix,
+  trailing location letter). Registered in the pipeline. Synthetic reportlab fixtures (simple/
+  fx-fee/page-break-fee/year-rollover). Tests: 8 OCBC parser incl. both REAL samples reconcile
+  exactly (Jul 2,991.41->4,404.54 w/ 2 fees; Aug ->2,654.44 w/ 4 fees) + pipeline (85 backend).
+  Verified live: both months imported (235 txns), dual-currency, clean merchants; detector 0.
+  Fixed a reg-number merchant leak by dropping non-upright words. Note: COLL YOU TECHNOLOGI
+  top-up currently shows as an expense; Task 9 detects it as a transfer.
+- Task 9 next (transfers between own accounts + cash wallet).

@@ -40,6 +40,10 @@ class ParsedRow:
     # The bank's own applied rate to EUR, when the statement shows one.
     statement_rate_to_eur: Decimal | None = None
 
+    # An FX/processing fee (minor units, same currency) folded into this row,
+    # e.g. OCBC's "CCY CONVERSION FEE" attached to its purchase.
+    fee_minor: int | None = None
+
     # Parser's suggestion; the service may override (e.g. transfer detection).
     kind_hint: TransactionKind | None = None
 

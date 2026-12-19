@@ -37,6 +37,10 @@ select = ["E", "F", "I", "UP", "B", "W"]
 # B008 is the idiomatic FastAPI dependency-injection pattern (Depends in defaults).
 ignore = ["B008"]
 
+[tool.ruff.lint.per-file-ignores]
+# Test fixtures lay out sample statement rows as wide literals for readability.
+"tests/fixtures/*" = ["E501"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
