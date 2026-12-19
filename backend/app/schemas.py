@@ -7,6 +7,7 @@ crosses the wire as integer minor units plus a currency code, matching the DB.
 from __future__ import annotations
 
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -457,3 +458,108 @@ class ImportFileOut(BaseModel):
     message: str | None
     warnings: list[str]
     created_at: datetime
+
+
+# --- Journey report (Task 15) ---
+
+ReportScope = Literal["trip", "range", "single_trip"]
+
+
+class ReportRequest(BaseModel):
+    scope: ReportScope = "trip"
+    start: date | None = None
+    end: date | None = None
+    trip_id: int | None = None
+
+
+class ReportProfileOut(BaseModel):
+    home_country: str
+    trip_start: date
+    trip_end: date
+    primary_currency: str
+    secondary_currency: str
+    generated_on: date
+
+
+class MonthSpend(BaseModel):
+    month: date
+    spent_eur_minor: int
+
+
+class BiggestExpense(BaseModel):
+    occurred_on: date
+    merchant: str | None
+    category_name: str
+    amount_eur_minor: int
+    amount_sgd_minor: int
+
+
+class DaySpend(BaseModel):
+    day: date
+    spent_eur_minor: int
+
+
+class TripSummary(BaseModel):
+    name: str
+    total_eur_minor: int
+
+
+class ReportTotalsOut(BaseModel):
+    total: MonthTotal
+    by_category: list[CategorySpendOut]
+    base_vs_trips: BaseVsTrips
+    by_country: list[CountrySpend]
+    cash_vs_card: CashVsCard
+    income_eur_minor: int
+    income_sgd_minor: int
+    transfers_excluded_eur_minor: int
+    emergency: SavingsGoalOut
+
+
+class ReportTripCardOut(BaseModel):
+    name: str
+    country: str
+    city: str | None
+    start: date
+    end: date
+    days: int
+    total_eur_minor: int
+    total_sgd_minor: int
+    lines: list[CategorySpendOut]
+
+
+class ReportHighlightsOut(BaseModel):
+    monthly_spend: list[MonthSpend]
+    biggest_expenses: list[BiggestExpense]
+    top_merchants: list[MerchantSpend]
+    busiest_days: list[DaySpend]
+    most_expensive_trip: TripSummary | None
+    least_expensive_trip: TripSummary | None
+
+
+class BudgetVsActualRow(BaseModel):
+    month: date
+    category_id: int | None
+    category_name: str
+    budget_eur_minor: int
+    spent_eur_minor: int
+
+
+class ReportBudgetVsActualOut(BaseModel):
+    rows: list[BudgetVsActualRow]
+
+
+class DataCoverageOut(BaseModel):
+    date_span_start: date | None
+    date_span_end: date | None
+    transaction_count: int
+    unreviewed_count: int
+
+
+class ReportPreviewOut(BaseModel):
+    profile: ReportProfileOut
+    totals: ReportTotalsOut
+    trip_cards: list[ReportTripCardOut]
+    highlights: ReportHighlightsOut
+    budget_vs_actual: ReportBudgetVsActualOut
+    coverage: DataCoverageOut

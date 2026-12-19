@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.report import router as report_router
 from app.routers import (
     accounts,
     categories,
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(recommend.router)
     app.include_router(events.router)
     app.include_router(settings_router.router)
+    app.include_router(report_router.router)
     return app
 
 
