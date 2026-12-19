@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     # could be set for a fully offline run). Rates then come from cache only.
     fx_allow_network: bool = True
 
+    # --- Recommendations ---
+    # When false (the default), the cost-index service never reaches the
+    # network: indices come from the bundled snapshot + cache only. Tests and
+    # the offline-first default rely on this staying false.
+    recommend_allow_network: bool = False
+
     @property
     def resolved_database_url(self) -> str:
         if self.database_url:

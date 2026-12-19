@@ -1,0 +1,59 @@
+{
+  "year": 2024,
+  "note": "Eurostat comparative price-level indices (EU=100), indicator A0111 family mapped to the app's spending-category slugs (accommodation/academic/food/transport/social). GB has no Eurostat per-category row, so it carries a single World Bank PA.NUS.PRVT.PP overall index (source 'worldbank') used as the UK Eurostat-gap fallback. Values are deliberate, rounded, explainable snapshots for budgeting, not official statistics.",
+  "baseline_per_day_eur": {
+    "accommodation": 4500,
+    "academic": 500,
+    "food": 2500,
+    "transport": 1200,
+    "social": 2000
+  },
+  "eurostat": {
+    "IE": { "accommodation": 128, "academic": 115, "food": 120, "transport": 118, "social": 125 },
+    "FR": { "accommodation": 110, "academic": 108, "food": 108, "transport": 110, "social": 112 },
+    "ES": { "accommodation": 95, "academic": 92, "food": 94, "transport": 96, "social": 97 },
+    "PT": { "accommodation": 90, "academic": 88, "food": 90, "transport": 92, "social": 90 },
+    "IT": { "accommodation": 100, "academic": 100, "food": 102, "transport": 101, "social": 103 },
+    "DE": { "accommodation": 108, "academic": 106, "food": 105, "transport": 107, "social": 109 },
+    "NL": { "accommodation": 115, "academic": 112, "food": 110, "transport": 112, "social": 116 },
+    "BE": { "accommodation": 108, "academic": 107, "food": 108, "transport": 109, "social": 110 },
+    "AT": { "accommodation": 110, "academic": 108, "food": 109, "transport": 110, "social": 112 },
+    "CH": { "accommodation": 160, "academic": 150, "food": 158, "transport": 148, "social": 155 },
+    "CZ": { "accommodation": 80, "academic": 78, "food": 82, "transport": 80, "social": 78 },
+    "PL": { "accommodation": 72, "academic": 70, "food": 74, "transport": 72, "social": 70 },
+    "HU": { "accommodation": 70, "academic": 68, "food": 72, "transport": 70, "social": 68 },
+    "GR": { "accommodation": 85, "academic": 83, "food": 88, "transport": 86, "social": 84 },
+    "DK": { "accommodation": 140, "academic": 135, "food": 130, "transport": 132, "social": 138 },
+    "SE": { "accommodation": 118, "academic": 115, "food": 114, "transport": 116, "social": 120 },
+    "NO": { "accommodation": 145, "academic": 140, "food": 138, "transport": 136, "social": 142 },
+    "IS": { "accommodation": 150, "academic": 145, "food": 148, "transport": 142, "social": 148 },
+    "HR": { "accommodation": 82, "academic": 80, "food": 85, "transport": 83, "social": 82 },
+    "SG": { "accommodation": 130, "academic": 120, "food": 110, "transport": 95, "social": 125 }
+  },
+  "worldbank": {
+    "GB": 118
+  },
+  "city_multipliers": {
+    "Dublin": { "country": "IE", "multiplier": 1.15 },
+    "London": { "country": "GB", "multiplier": 1.30 },
+    "Paris": { "country": "FR", "multiplier": 1.20 },
+    "Lisbon": { "country": "PT", "multiplier": 1.00 },
+    "Madrid": { "country": "ES", "multiplier": 1.05 },
+    "Barcelona": { "country": "ES", "multiplier": 1.10 },
+    "Rome": { "country": "IT", "multiplier": 1.10 },
+    "Berlin": { "country": "DE", "multiplier": 1.05 },
+    "Amsterdam": { "country": "NL", "multiplier": 1.20 },
+    "Brussels": { "country": "BE", "multiplier": 1.05 },
+    "Vienna": { "country": "AT", "multiplier": 1.10 },
+    "Zurich": { "country": "CH", "multiplier": 1.25 },
+    "Prague": { "country": "CZ", "multiplier": 0.95 },
+    "Krakow": { "country": "PL", "multiplier": 0.90 },
+    "Budapest": { "country": "HU", "multiplier": 0.90 },
+    "Athens": { "country": "GR", "multiplier": 0.95 },
+    "Copenhagen": { "country": "DK", "multiplier": 1.25 },
+    "Stockholm": { "country": "SE", "multiplier": 1.15 },
+    "Oslo": { "country": "NO", "multiplier": 1.25 },
+    "Reykjavik": { "country": "IS", "multiplier": 1.30 },
+    "Singapore": { "country": "SG", "multiplier": 1.20 }
+  }
+}

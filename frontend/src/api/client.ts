@@ -33,6 +33,11 @@ export type SavingsGoal = components["schemas"]["SavingsGoalOut"];
 export type Forecast = components["schemas"]["ForecastOut"];
 export type Runway = components["schemas"]["RunwayOut"];
 export type RunwayRequest = components["schemas"]["RunwayRequest"];
+export type TripRecommendRequest =
+  components["schemas"]["TripRecommendRequest"];
+export type TripRecommendOut = components["schemas"]["TripRecommendOut"];
+export type RecommendLine = components["schemas"]["RecommendLineOut"];
+export type Destination = components["schemas"]["DestinationOut"];
 
 export class ApiError extends Error {
   constructor(
@@ -117,6 +122,13 @@ export const api = {
     request<Forecast>(`/forecast${month ? `?month=${month}` : ""}`),
   getRunway: (body: RunwayRequest) =>
     request<Runway>("/runway", { method: "POST", body: JSON.stringify(body) }),
+  recommendDestinations: () =>
+    request<Destination[]>("/recommend/destinations"),
+  recommendTrip: (body: TripRecommendRequest) =>
+    request<TripRecommendOut>("/recommend/trip", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
   setBudget: (body: { category_id: number; month: string; amount_eur_minor: number }) =>
     request("/budgets", { method: "POST", body: JSON.stringify(body) }),
   copyLastMonthBudgets: (month: string) =>

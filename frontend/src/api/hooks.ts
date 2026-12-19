@@ -233,6 +233,23 @@ export function useRunway() {
   });
 }
 
+// --- Trip planner ---
+
+export function useRecommendDestinations() {
+  return useQuery({
+    queryKey: ["recommend", "destinations"],
+    queryFn: api.recommendDestinations,
+    staleTime: Infinity,
+  });
+}
+
+export function useTripRecommendation() {
+  return useMutation({
+    mutationFn: (body: Parameters<typeof api.recommendTrip>[0]) =>
+      api.recommendTrip(body),
+  });
+}
+
 // --- Recurring ---
 
 export function useRecurring() {

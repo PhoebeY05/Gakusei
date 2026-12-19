@@ -18,6 +18,7 @@ from app.models.base import AccountKind, CategoryGroup
 from app.models.category import Category
 from app.models.category_rule import CategoryRule, MatchType
 from app.models.location_period import LocationPeriod
+from app.recommend.cost_index import CostIndexService
 
 # (slug, display name, group, colour token, sort order)
 SEED_CATEGORIES: list[tuple[str, str, CategoryGroup, str, int]] = [
@@ -143,6 +144,10 @@ def seed_rules(session: Session) -> None:
             )
 
 
+def seed_cost_indices(session: Session) -> None:
+    CostIndexService(session).seed_snapshot()
+
+
 def seed_all(session: Session) -> None:
     seed_categories(session)
     seed_cash_accounts(session)
@@ -150,4 +155,5 @@ def seed_all(session: Session) -> None:
     # Rules need category ids, so commit categories first.
     session.commit()
     seed_rules(session)
+    seed_cost_indices(session)
     session.commit()

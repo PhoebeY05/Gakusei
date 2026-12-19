@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
     ArrowLeftRight,
     CalendarClock,
+    Compass,
     LayoutDashboard,
     ListChecks,
     Moon,
@@ -10,7 +11,7 @@ import {
     Receipt,
     Settings,
     Sun,
-    TrendingUp,
+    TrendingUp
 } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -31,6 +32,7 @@ const NAV: NavItem[] = [
   { to: "/transactions", label: "Transactions", icon: <Receipt /> },
   { to: "/review", label: "Review", icon: <ListChecks /> },
   { to: "/trips", label: "Trips", icon: <Plane /> },
+  { to: "/trip-planner", label: "Trip planner", icon: <Compass /> },
   { to: "/recurring", label: "Recurring", icon: <CalendarClock /> },
   { to: "/imports", label: "Imports", icon: <ArrowLeftRight /> },
   { to: "/runway", label: "Runway", icon: <TrendingUp /> },

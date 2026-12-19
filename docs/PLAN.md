@@ -463,4 +463,29 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   Social + raised run-rate -> dashboard shows the forecast warning and over-budget banner,
   runway shows "You may run short before May" with the negative projected balance and an SGD
   transfer suggestion; detector 0 on / and /runway.
-- Task 14 next (trip recommendations: cost indices + trip planner).
+- **Task 14 — done.** Trip recommendations: destination cost indices + a Trip Planner page.
+  Data sources: Eurostat `prc_ppp_ind` A0111 per-category price levels (accommodation,
+  academic, food, transport, social) as the primary index, with the World Bank
+  `PA.NUS.PRVT.PP` overall PPP conversion factor as the UK (GB) fallback where Eurostat has
+  no coverage. Chosen approach: a bundled cost-index snapshot (`app/recommend/cost_index_snapshot.json`)
+  seeded on startup into a new `cost_indices` cache table (migration `7585a432efb5`), with an
+  optional live `/recommend/refresh` that re-seeds (fetch/cache hook in place, gated behind
+  `BUDGET_RECOMMEND_ALLOW_NETWORK`, default off). Resolution (`app/recommend/cost_index.py`)
+  degrades gracefully and never raises: exact cached row -> network fetch-on-miss (when
+  allowed) -> latest cached -> bundled snapshot default, so recommendations work fully
+  offline with no runtime network fetch on page load. Recommendation service
+  (`app/recommend/service.py`) blends the user's past-trip per-category spend with the
+  destination baseline using weight `w = history_days / (history_days + 7)` (no history =>
+  pure baseline), scaled by a bundled intra-country city multiplier, and reports the index
+  source used (`eurostat` | `worldbank`). Typed endpoints: POST /recommend/trip, GET
+  /recommend/destinations, POST /recommend/refresh (Pydantic response models only). Frontend:
+  dropdown-first Trip Planner page (`pages/trip-planner-page.tsx`) — destination + trip-length
+  + optional-month Selects, mutation-driven result card with count-up headline, per-category
+  breakdown (total + per-day) and an index-source note, plus a graceful "couldn't build a
+  recommendation" error path. Tests: 139 backend (cost-index resolution/offline fallback/
+  snapshot seeding, blend weight + recommendation, endpoints), 23 frontend. Verified live on a
+  fresh DB (startup migrations ran through `7585a432efb5`, 101 indices seeded): London 3
+  nights = €492.41 resolving to World Bank (UK fallback), Lisbon 3 nights = €289.32 resolving
+  to Eurostat per-category, offline-fallback path serving entirely from the bundled snapshot
+  with network off; detector 0 on /trip-planner.
+- Task 15 next (journey report export: keepsake summary that survives a DB wipe).

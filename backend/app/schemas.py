@@ -331,6 +331,45 @@ class RunwayOut(BaseModel):
     lasts_until_end: bool
 
 
+# --- Trip recommendations ---
+
+
+class TripRecommendRequest(BaseModel):
+    country: str = Field(..., min_length=2, max_length=2)
+    city: str = Field(..., min_length=1, max_length=120)
+    trip_days: int = Field(..., ge=1)
+
+
+class RecommendLineOut(BaseModel):
+    category_id: int | None
+    category_name: str
+    color_token: str
+    per_day_eur_minor: int
+    recommended_eur_minor: int
+    source: str
+
+
+class TripRecommendOut(BaseModel):
+    total_eur_minor: int
+    trip_days: int
+    country: str
+    city: str
+    index_source: str
+    history_days: int
+    weight: float
+    lines: list[RecommendLineOut]
+
+
+class DestinationOut(BaseModel):
+    city: str
+    country: str
+    label: str
+
+
+class RefreshResultOut(BaseModel):
+    added: int
+
+
 # --- Recurring ---
 
 
