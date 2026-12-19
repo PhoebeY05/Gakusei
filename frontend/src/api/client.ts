@@ -22,6 +22,12 @@ export type ImportResult = components["schemas"]["ImportResultOut"];
 export type ImportFileRecord = components["schemas"]["ImportFileOut"];
 export type ReviewResolve = components["schemas"]["ReviewResolve"];
 export type AppSettings = components["schemas"]["SettingsOut"];
+export type RecurringTemplate =
+  components["schemas"]["RecurringTemplateWithOccurrences"];
+export type RecurringTemplateCreate =
+  components["schemas"]["RecurringTemplateCreate"];
+export type RecurringOccurrence =
+  components["schemas"]["RecurringOccurrenceOut"];
 
 export class ApiError extends Error {
   constructor(
@@ -99,6 +105,23 @@ export const api = {
 
   getSettings: () => request<AppSettings>("/settings"),
   fxBackfill: () => request<{ updated: number }>("/fx/backfill", { method: "POST" }),
+
+  listRecurring: () => request<RecurringTemplate[]>("/recurring"),
+  createRecurring: (body: RecurringTemplateCreate) =>
+    request<RecurringTemplate>("/recurring", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteRecurring: (id: number) =>
+    request<void>(`/recurring/${id}`, { method: "DELETE" }),
+  occurrencePaid: (id: number) =>
+    request<RecurringOccurrence>(`/recurring/occurrences/${id}/paid`, {
+      method: "POST",
+    }),
+  occurrenceMissed: (id: number) =>
+    request<RecurringOccurrence>(`/recurring/occurrences/${id}/missed`, {
+      method: "POST",
+    }),
 
   listReview: () => request<TransactionList>("/review"),
   reviewCount: () => request<{ count: number }>("/review/count"),

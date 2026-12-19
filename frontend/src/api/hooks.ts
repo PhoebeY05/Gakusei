@@ -174,6 +174,43 @@ export function useDismissReview() {
   });
 }
 
+// --- Recurring ---
+
+export function useRecurring() {
+  return useQuery({ queryKey: ["recurring"], queryFn: api.listRecurring });
+}
+
+function invalidateRecurring(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ["recurring"] });
+  invalidateTx(qc);
+}
+
+export function useCreateRecurring() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Parameters<typeof api.createRecurring>[0]) =>
+      api.createRecurring(body),
+    onSuccess: () => invalidateRecurring(qc),
+  });
+}
+
+export function useDeleteRecurring() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteRecurring(id),
+    onSuccess: () => invalidateRecurring(qc),
+  });
+}
+
+export function useOccurrenceAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: number; action: "paid" | "missed" }) =>
+      action === "paid" ? api.occurrencePaid(id) : api.occurrenceMissed(id),
+    onSuccess: () => invalidateRecurring(qc),
+  });
+}
+
 // --- Imports ---
 
 export function useImports() {

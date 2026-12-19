@@ -20,6 +20,7 @@ from app.models.base import TimePrecision, TransactionKind
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.money import CURRENCY_EXPONENTS, MoneyError
+from app.recurring.service import match_all as recurring_match_all
 from app.schemas import TransactionCreate, TransactionUpdate
 
 
@@ -105,6 +106,9 @@ def create_transaction(session: Session, payload: TransactionCreate) -> Transact
     ):
         categorize_transaction(session, tx)
     session.commit()
+    # A manually-entered recurring payment (e.g. cash rent) may satisfy an
+    # expected occurrence.
+    recurring_match_all(session)
     session.refresh(tx)
     return tx
 

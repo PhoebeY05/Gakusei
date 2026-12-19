@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
 import { ImportsPage } from "@/pages/imports-page";
+import { RecurringPage } from "@/pages/recurring-page";
 import { ReviewPage } from "@/pages/review-page";
 import { SettingsPage } from "@/pages/settings-page";
 import { TransactionsPage } from "@/pages/transactions-page";
@@ -20,6 +21,7 @@ const REAL_PAGES: Record<string, () => ReactNode> = {
   "/transactions": () => <TransactionsPage />,
   "/review": () => <ReviewPage />,
   "/trips": () => <TripsPage />,
+  "/recurring": () => <RecurringPage />,
   "/imports": () => <ImportsPage />,
   "/settings": () => <SettingsPage />,
 };

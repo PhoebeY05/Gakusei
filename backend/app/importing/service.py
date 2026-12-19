@@ -38,6 +38,7 @@ from app.models.account import Account
 from app.models.base import AccountKind, TimePrecision, TransactionKind
 from app.models.import_file import ImportFile, ImportStatus
 from app.models.transaction import Transaction
+from app.recurring.service import match_all as recurring_match_all
 from app.transfers.service import book_atm_cash, classify_kind, is_atm_withdrawal, match_transfers
 
 
@@ -137,6 +138,8 @@ class ImportService:
         # Link transfer legs across all accounts now that this file's rows exist
         # (the other leg may have been imported from an earlier file).
         match_transfers(self.session)
+        # Match recurring occurrences (e.g. rent) against the new transactions.
+        recurring_match_all(self.session)
         return self._result(record)
 
     # --- Stages ---

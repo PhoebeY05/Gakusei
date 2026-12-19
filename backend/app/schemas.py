@@ -199,6 +199,63 @@ class CategoryRuleOut(BaseModel):
     enabled: bool
 
 
+# --- Recurring ---
+
+
+class RecurringTemplateBase(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    amount_minor: int = Field(..., gt=0)
+    currency: str = Field(..., min_length=3, max_length=3)
+    category_id: int | None = None
+    account_id: int | None = None
+    frequency: str = Field(..., pattern="^(monthly|weekly)$")
+    day_of_period: int = Field(..., ge=0, le=31)
+    start_date: date
+    end_date: date | None = None
+    amount_tolerance_minor: int = Field(default=0, ge=0)
+    grace_days: int = Field(default=5, ge=0, le=31)
+    note: str | None = None
+
+
+class RecurringTemplateCreate(RecurringTemplateBase):
+    pass
+
+
+class RecurringTemplateOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    amount_minor: int
+    currency: str
+    category_id: int | None
+    account_id: int | None
+    frequency: str
+    day_of_period: int
+    start_date: date
+    end_date: date | None
+    amount_tolerance_minor: int
+    grace_days: int
+    is_active: bool
+    note: str | None
+
+
+class RecurringOccurrenceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    template_id: int
+    due_date: date
+    amount_minor: int
+    currency: str
+    status: str
+    transaction_id: int | None
+
+
+class RecurringTemplateWithOccurrences(RecurringTemplateOut):
+    occurrences: list[RecurringOccurrenceOut]
+
+
 # --- Imports ---
 
 

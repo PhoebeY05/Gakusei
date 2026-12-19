@@ -146,10 +146,12 @@ are preserved even after the database is cleared for storage reasons. This is di
 from the raw CSV/JSON export in Task 17 (that is a re-importable data dump): this report
 is a readable narrative + summary meant to be kept and read on its own, needing no app.
 
-- **Formats:** an HTML report (single self-contained file: inline CSS, embedded chart
-  images/SVG, no external requests so it renders forever offline) and a print-to-PDF path
-  from it. Ship the raw CSV/JSON dump alongside as the machine-readable backup. Bundle all
-  of it as a single timestamped download (e.g. `journey-report-<trip-name>-<date>.zip`).
+- **Format:** a single self-contained PDF (embedded fonts and chart images, no external
+  requests, opens in any PDF viewer forever offline) as the keepsake report. Ship the raw
+  CSV/JSON dump alongside as the machine-readable backup. Bundle both as a single timestamped
+  download (e.g. `journey-report-<trip-name>-<date>.zip`); the PDF is also downloadable on
+  its own. Generate the PDF server-side (e.g. a headless-browser or reportlab/WeasyPrint-style
+  renderer) so output is deterministic and needs no app to read.
 - **Scope selector:** whole trip by default; optionally a date range or a single trip, so
   a partial report can be taken before pruning old data.
 - **Report contents (all in display + home currency, computed, not just dumped):**
@@ -160,7 +162,7 @@ is a readable narrative + summary meant to be kept and read on its own, needing 
   - Timeline/highlights: monthly spend, biggest single expenses, top merchants, busiest
     spending days, most/least expensive trip.
   - Budget vs actual per month and forecast-vs-final where history exists.
-  - Key charts rendered as static images so they survive with no live data.
+  - Key charts rendered as static images embedded in the PDF so they survive with no live data.
   - A short "data coverage" note: date span covered, transaction count, any still-unreviewed
     items, so a future reader knows what the numbers rest on.
 - **Explicitly a read-only snapshot:** generating a report never changes or deletes data;
@@ -170,9 +172,10 @@ is a readable narrative + summary meant to be kept and read on its own, needing 
   queries) + an endpoint streaming the zip. Frontend: an Export/Report section in Settings
   with scope controls and a download button; dropdown-first for any constrained field.
 - Tests: aggregate correctness (totals reconcile with the dashboard; transfers excluded,
-  refunds netted), empty-range and single-trip cases, the HTML opens standalone with no
-  network, zip contains HTML + CSV + JSON + chart assets.
-- Demo: generate a full-trip report; open the HTML offline and see totals, per-trip
+  refunds netted), empty-range and single-trip cases, the PDF is produced and opens as a
+  valid standalone file (non-empty, expected page/section structure, charts embedded), zip
+  contains PDF + CSV + JSON.
+- Demo: generate a full-trip report; open the PDF offline and see totals, per-trip
   breakdowns, highlights and charts; confirm the data still reconciles with the live
   dashboard before any pruning.
 
@@ -212,8 +215,8 @@ skill (`audit` -> redesign -> `polish`) and the dropdown-first and motion rules 
 
 **Task 17: Hardening, polish and end-to-end verification (runs last)**
 - Impeccable `audit` + `polish` on every page. Empty/loading/error states; shortcut help (`?`). Accessibility (contrast, focus, labels) and mobile breakpoints. Verify daily backups + restore. Data export to CSV and JSON. README (setup, folder workflow, adding a new parser).
-- Tests: Playwright E2E: drop files -> review -> dashboard -> quick-add cash -> create trip -> plan trip -> generate a journey report (download the zip, assert it contains the standalone HTML + CSV + JSON + chart assets and that the HTML opens with no network).
-- Demo: fresh clone -> `make dev` -> drop all samples -> reconciled dashboard with zero Impeccable detector findings -> export a journey report and open its HTML offline.
+- Tests: Playwright E2E: drop files -> review -> dashboard -> quick-add cash -> create trip -> plan trip -> generate a journey report (download the zip, assert it contains the standalone PDF + CSV + JSON and that the PDF is a valid non-empty file).
+- Demo: fresh clone -> `make dev` -> drop all samples -> reconciled dashboard with zero Impeccable detector findings -> export a journey report and open its PDF offline.
 
 ## Cash-text importer (added by user request)
 A line-based plain-text format for recording cash expenses by dropping a file in
@@ -408,4 +411,18 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   (98 backend). Verified live: revolut.pdf -> Revolut (GBP) account, 36 txns, GBP·EUR·SGD
   triple currency, same-day duplicates preserved, "Exchanged to BONK" = transfer; detector 0.
   Also made the import dedupe key parser-source-agnostic (account + row hint).
-- Task 11 next (recurring expenses).
+- **Task 11 — done.** Recurring expenses. recurring_templates + recurring_occurrences tables
+  + migration. Service: generate_occurrences (monthly with day-of-month clamped to month
+  length, or weekly by weekday; idempotent over a date range), match_all (links an expected
+  occurrence to a spending tx within amount tolerance + grace-day window, one tx per
+  occurrence, marks matched + records transaction_id), flag_overdue (past grace, unmatched),
+  confirm_paid/mark_missed. Wired match_all into the import pipeline (after transfers) and the
+  manual-create path (cash rent matches too). API: create (generates occurrences + matches),
+  list with occurrences, delete, occurrence paid/missed. Frontend: Recurring page (template
+  cards with occurrence schedule + status badges, Paid/Missed actions on overdue), create
+  dialog (dropdowns for frequency/day/currency/category/account/grace). Tests: 12 (monthly/
+  weekly generation, day clamping, idempotent, tolerance, grace window, no-double-match,
+  overdue flag, API create/match/paid/missed) (110 backend); 21 frontend. Verified live:
+  "Rent EUR 850, 1st, Jan-May" -> 5 expected; a EUR 850 payment on 2 Jan matched January,
+  rest expected; detector 0.
+- Task 12 next (budgets, emergency fund, analytics dashboard).

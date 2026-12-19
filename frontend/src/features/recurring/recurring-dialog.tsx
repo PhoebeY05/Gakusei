@@ -1,0 +1,240 @@
+import { useState } from "react";
+
+import { useAccounts, useCategories, useCreateRecurring } from "@/api/hooks";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Sheet } from "@/components/ui/sheet";
+import { currencyOptions, toMinorUnits } from "@/lib/money";
+
+type Props = { open: boolean; onClose: () => void };
+
+const DAY_OF_MONTH = Array.from({ length: 31 }, (_, i) => ({
+  value: String(i + 1),
+  label: `${i + 1}`,
+}));
+
+const DAY_OF_WEEK = [
+  { value: "0", label: "Monday" },
+  { value: "1", label: "Tuesday" },
+  { value: "2", label: "Wednesday" },
+  { value: "3", label: "Thursday" },
+  { value: "4", label: "Friday" },
+  { value: "5", label: "Saturday" },
+  { value: "6", label: "Sunday" },
+];
+
+export function RecurringDialog({ open, onClose }: Props) {
+  const accounts = useAccounts();
+  const categories = useCategories();
+  const create = useCreateRecurring();
+
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [currency, setCurrency] = useState("EUR");
+  const [frequency, setFrequency] = useState<"monthly" | "weekly">("monthly");
+  const [dayOfPeriod, setDayOfPeriod] = useState("1");
+  const [startDate, setStartDate] = useState("2027-01-01");
+  const [endDate, setEndDate] = useState("2027-05-31");
+  const [categoryId, setCategoryId] = useState("");
+  const [accountId, setAccountId] = useState("");
+  const [graceDays, setGraceDays] = useState("5");
+  const [error, setError] = useState<string | null>(null);
+
+  function reset() {
+    setName("");
+    setAmount("");
+    setCurrency("EUR");
+    setFrequency("monthly");
+    setDayOfPeriod("1");
+    setStartDate("2027-01-01");
+    setEndDate("2027-05-31");
+    setCategoryId("");
+    setAccountId("");
+    setGraceDays("5");
+    setError(null);
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const minor = toMinorUnits(amount);
+    if (!name.trim()) return setError("Give it a name");
+    if (minor === null || minor <= 0) return setError("Enter an amount like 850");
+    if (!startDate) return setError("Choose a start date");
+    try {
+      await create.mutateAsync({
+        name: name.trim(),
+        amount_minor: minor,
+        currency,
+        frequency,
+        day_of_period: Number(dayOfPeriod),
+        start_date: startDate,
+        end_date: endDate || null,
+        category_id: categoryId ? Number(categoryId) : null,
+        account_id: accountId ? Number(accountId) : null,
+        grace_days: Number(graceDays),
+        amount_tolerance_minor: 0,
+        note: null,
+      });
+      reset();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save");
+    }
+  }
+
+  const categoryOptions = (categories.data ?? [])
+    .filter((c) => c.group === "spending")
+    .map((c) => ({ value: String(c.id), label: c.name }));
+  const accountOptions = (accounts.data ?? []).map((a) => ({
+    value: String(a.id),
+    label: a.name,
+  }));
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Add a recurring expense"
+      description="Rent and other repeating costs. Expected entries are matched to real payments as they import."
+    >
+      <form onSubmit={onSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="rec-name">Name</Label>
+          <Input
+            id="rec-name"
+            placeholder="e.g. Rent"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoFocus
+          />
+        </div>
+
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-amount">Amount</Label>
+            <Input
+              id="rec-amount"
+              inputMode="decimal"
+              placeholder="850.00"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="tabular-nums"
+            />
+          </div>
+          <div className="w-28 space-y-1.5">
+            <Label htmlFor="rec-currency">Currency</Label>
+            <Select
+              id="rec-currency"
+              options={currencyOptions}
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-freq">Frequency</Label>
+            <Select
+              id="rec-freq"
+              options={[
+                { value: "monthly", label: "Monthly" },
+                { value: "weekly", label: "Weekly" },
+              ]}
+              value={frequency}
+              onChange={(e) => {
+                const f = e.target.value as "monthly" | "weekly";
+                setFrequency(f);
+                setDayOfPeriod(f === "monthly" ? "1" : "0");
+              }}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-day">
+              {frequency === "monthly" ? "Day of month" : "Day of week"}
+            </Label>
+            <Select
+              id="rec-day"
+              options={frequency === "monthly" ? DAY_OF_MONTH : DAY_OF_WEEK}
+              value={dayOfPeriod}
+              onChange={(e) => setDayOfPeriod(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-start">Starts</Label>
+            <Input
+              id="rec-start"
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-end">Ends</Label>
+            <Input
+              id="rec-end"
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-category">Category</Label>
+            <Select
+              id="rec-category"
+              options={[{ value: "", label: "Uncategorised" }, ...categoryOptions]}
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="rec-account">Account</Label>
+            <Select
+              id="rec-account"
+              options={[{ value: "", label: "Any account" }, ...accountOptions]}
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="rec-grace">Grace days</Label>
+          <Select
+            id="rec-grace"
+            options={[3, 5, 7, 10, 14].map((d) => ({
+              value: String(d),
+              label: `${d} days`,
+            }))}
+            value={graceDays}
+            onChange={(e) => setGraceDays(e.target.value)}
+          />
+        </div>
+
+        {error && (
+          <p className="text-sm text-danger" role="alert">
+            {error}
+          </p>
+        )}
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={create.isPending}>
+            {create.isPending ? "Saving…" : "Add"}
+          </Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}

@@ -20,6 +20,7 @@ from app.routers import (
     health,
     imports,
     locations,
+    recurring,
     review,
     transactions,
 )
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(locations.router)
     app.include_router(imports.router)
     app.include_router(review.router)
+    app.include_router(recurring.router)
     app.include_router(events.router)
     app.include_router(settings_router.router)
     return app
