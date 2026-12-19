@@ -1,0 +1,28 @@
+# Cash expenses — drop this file in your BudgetInbox folder.
+#
+# Name it "cash.txt" (keep appending to it) or anything ending ".cash.txt".
+# The app only imports lines it hasn't seen before, so appending is safe.
+#
+# ONE EXPENSE PER LINE. Fields are separated by  |  (space-pipe-space).
+# Only the amount is required. Everything after it is optional, left to right:
+#
+#   amount | category | merchant/note | date | country | currency
+#
+# Rules:
+#   - amount: "4.50", or with a currency "30 EUR", "18.90 sgd" (default EUR).
+#   - category: loose match, e.g. food / "Food & groceries" / transport / social
+#     / accommodation / academic. Unknown or blank -> Uncategorised (sent to Review).
+#   - date: defaults to today. Accepts 2027-01-14 or 14/01/2027.
+#   - country: 2-letter code (IE, FR, SG). Blank -> wherever you are that day.
+#   - currency: optional trailing field, an alternative to putting it in the amount.
+#   - Lines starting with # are ignored. Blank lines are ignored.
+#   - A line that can't be read is skipped and reported; the rest still import.
+#
+# Examples (delete these before real use, or leave them — they're just comments):
+#
+# 4.50 | food | morning coffee
+# 12 | transport | Leap top-up | 2027-01-14
+# 30 EUR | social | pub with flatmates | 2027-02-15 | IE
+# 250 | accommodation | rent contribution | 2027-01-02
+# 18.90 sgd | food | hawker lunch | 2026-12-20 | SG
+# 7 | | sandwich          (no category -> goes to Review)

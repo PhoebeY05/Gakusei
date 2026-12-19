@@ -145,6 +145,30 @@ Import pipeline: new file -> SHA-256 dedupe check -> detect bank/format by finge
 - Tests: Playwright E2E: drop files -> review -> dashboard -> quick-add cash -> create trip -> plan trip.
 - Demo: fresh clone -> `make dev` -> drop all samples -> reconciled dashboard with zero Impeccable detector findings.
 
+## Cash-text importer (added by user request)
+A line-based plain-text format for recording cash expenses by dropping a file in
+the watched folder, so cash can be captured from a phone note without opening the
+app. Implemented as a parser in the main import pipeline (Tasks 5/7) so it reuses
+file + line dedupe, the review queue, and processed/failed handling. Decisions:
+
+- **Filenames watched:** a running `cash.txt` AND any `*.cash.txt` file (3a). Seen
+  lines are skipped via a per-line fingerprint so appending to `cash.txt` is safe.
+- **One expense per line**, fields separated by ` | `. Only the amount is required;
+  remaining fields are optional left to right:
+  `amount | category | merchant/note | date | country | currency`
+- **Amount** may embed a currency (`30 EUR`, `18.90 sgd`), case-insensitive;
+  default EUR. Stored as minor units.
+- **Category** matched loosely against category names/slugs; unknown/blank ->
+  Uncategorised + review flag.
+- **Date** defaults to the file's date, else today; accepts `YYYY-MM-DD` and
+  `DD/MM/YYYY`.
+- **Country** defaults to the day's location (Task 4); a 2-letter code overrides.
+- **Currency** trailing field is an alternative to embedding it in the amount.
+- Blank lines and `#` comments ignored. A malformed line is reported and skipped;
+  the rest of the file still imports (never fail the whole file for one bad line).
+- Kind is always `expense` (cash income/transfers stay app-only for now).
+- A reference template lives at `docs/cash-format.txt`.
+
 ## Assumptions and open items
 - Revolut CSV parser and EUR-wallet handling built against synthetic + online-sourced samples first; validated on a real EUR export once one is available.
 - Statement times for Revolut/YouTrip assumed SGT (YouTrip header states SGT); parser tz setting adjustable if a statement differs.
