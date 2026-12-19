@@ -1,0 +1,51 @@
+# ---- Privacy: never commit real financial data ----
+samples/
+*.db
+*.db-wal
+*.db-shm
+backups/
+BudgetInbox/
+processed/
+failed/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# ---- Node ----
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+coverage/
+*.tsbuildinfo
+
+# ---- Env & secrets ----
+.env
+.env.*
+!.env.example
+
+# ---- Editor / OS ----
+.playwright-mcp/
+.DS_Store
+.idea/
+*.swp
+Thumbs.db
+
+# ---- Generated ----
+frontend/src/api/schema.ts
+
+# ---- Impeccable: vendored skill files (reinstall with `npx impeccable install`) ----
+# Our own hook (.kiro/hooks) and DESIGN.md/PRODUCT.md ARE committed.
+.agents/
+.kiro/skills/
+.impeccable/

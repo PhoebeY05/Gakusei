@@ -1,0 +1,111 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  ArrowLeftRight,
+  CalendarClock,
+  LayoutDashboard,
+  ListChecks,
+  Moon,
+  PiggyBank,
+  Plane,
+  Receipt,
+  Settings,
+  Sun,
+  TrendingUp,
+} from "lucide-react";
+import type { ReactNode } from "react";
+
+import { Button } from "@/components/ui/button";
+import { useTheme } from "@/lib/theme";
+import { cn } from "@/lib/utils";
+
+type NavItem = {
+  to: string;
+  label: string;
+  icon: ReactNode;
+};
+
+// Routes are placeholders in Task 1; later tasks flesh out each page.
+const NAV: NavItem[] = [
+  { to: "/", label: "Dashboard", icon: <LayoutDashboard /> },
+  { to: "/transactions", label: "Transactions", icon: <Receipt /> },
+  { to: "/review", label: "Review", icon: <ListChecks /> },
+  { to: "/trips", label: "Trips", icon: <Plane /> },
+  { to: "/recurring", label: "Recurring", icon: <CalendarClock /> },
+  { to: "/imports", label: "Imports", icon: <ArrowLeftRight /> },
+  { to: "/runway", label: "Runway", icon: <TrendingUp /> },
+  { to: "/goals", label: "Goals", icon: <PiggyBank /> },
+  { to: "/settings", label: "Settings", icon: <Settings /> },
+];
+
+function ThemeToggle() {
+  const { resolvedTheme, toggle } = useTheme();
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={toggle}
+      aria-label={
+        resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+      }
+    >
+      {resolvedTheme === "dark" ? <Sun /> : <Moon />}
+    </Button>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  return (
+    <div className="flex h-full">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card/50 p-3 md:flex">
+        <div className="flex items-center gap-2 px-2 py-3">
+          <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <PiggyBank className="size-5" />
+          </div>
+          <div className="leading-tight">
+            <p className="text-sm font-semibold">Budget Tracker</p>
+            <p className="text-xs text-muted-foreground">Dublin 2027</p>
+          </div>
+        </div>
+        <nav className="mt-2 flex flex-1 flex-col gap-0.5">
+          {NAV.map((item) => {
+            const active =
+              item.to === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={cn(
+                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors [&_svg]:size-4",
+                  active
+                    ? "bg-accent text-accent-foreground"
+                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                )}
+              >
+                {item.icon}
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 items-center justify-between border-b border-border px-4 md:px-6">
+          <div className="md:hidden flex items-center gap-2">
+            <PiggyBank className="size-5 text-primary" />
+            <span className="text-sm font-semibold">Budget Tracker</span>
+          </div>
+          <div className="hidden md:block" />
+          <ThemeToggle />
+        </header>
+        <main className="min-h-0 flex-1 overflow-auto p-4 md:p-6">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

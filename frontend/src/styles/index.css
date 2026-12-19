@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens for the Budget Tracker.
+ * Light and dark are both first-class; dark is toggled by the `.dark` class
+ * on <html>. Colours use the oklch space for perceptually even steps.
+ * See DESIGN.md for the rules these tokens encode.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: oklch(0.99 0.004 95);
+  --foreground: oklch(0.22 0.01 265);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.01 265);
+  --muted: oklch(0.96 0.005 265);
+  --muted-foreground: oklch(0.5 0.02 265);
+  --border: oklch(0.9 0.006 265);
+  --input: oklch(0.9 0.006 265);
+  --ring: oklch(0.62 0.17 255);
+
+  --primary: oklch(0.55 0.17 255);
+  --primary-foreground: oklch(0.99 0.004 95);
+  --accent: oklch(0.96 0.02 255);
+  --accent-foreground: oklch(0.3 0.08 255);
+
+  --success: oklch(0.62 0.15 150);
+  --warning: oklch(0.72 0.16 75);
+  --danger: oklch(0.6 0.2 25);
+
+  /* Category colours — stable hues reused across charts and badges. */
+  --cat-accommodation: oklch(0.6 0.16 265);
+  --cat-academic: oklch(0.62 0.15 200);
+  --cat-food: oklch(0.65 0.16 145);
+  --cat-transport: oklch(0.68 0.15 75);
+  --cat-social: oklch(0.62 0.2 350);
+  --cat-emergency: oklch(0.6 0.13 30);
+  --cat-income: oklch(0.6 0.15 160);
+  --cat-transfer: oklch(0.6 0.02 265);
+  --cat-uncategorised: oklch(0.7 0.01 265);
+
+  --radius: 0.625rem;
+}
+
+.dark {
+  --background: oklch(0.2 0.01 265);
+  --foreground: oklch(0.95 0.005 265);
+  --card: oklch(0.24 0.012 265);
+  --card-foreground: oklch(0.95 0.005 265);
+  --muted: oklch(0.28 0.012 265);
+  --muted-foreground: oklch(0.68 0.015 265);
+  --border: oklch(0.32 0.012 265);
+  --input: oklch(0.32 0.012 265);
+  --ring: oklch(0.62 0.17 255);
+
+  --primary: oklch(0.66 0.16 255);
+  --primary-foreground: oklch(0.18 0.01 265);
+  --accent: oklch(0.32 0.03 255);
+  --accent-foreground: oklch(0.92 0.02 255);
+
+  --success: oklch(0.68 0.15 150);
+  --warning: oklch(0.78 0.16 75);
+  --danger: oklch(0.68 0.19 25);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+
+  --color-cat-accommodation: var(--cat-accommodation);
+  --color-cat-academic: var(--cat-academic);
+  --color-cat-food: var(--cat-food);
+  --color-cat-transport: var(--cat-transport);
+  --color-cat-social: var(--cat-social);
+  --color-cat-emergency: var(--cat-emergency);
+  --color-cat-income: var(--cat-income);
+  --color-cat-transfer: var(--cat-transfer);
+  --color-cat-uncategorised: var(--cat-uncategorised);
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family:
+      ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
+      Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Respect reduced-motion for the few animations we use. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

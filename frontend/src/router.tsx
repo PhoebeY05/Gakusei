@@ -1,0 +1,106 @@
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+} from "@tanstack/react-router";
+
+import { AppShell } from "@/components/layout/app-shell";
+import { PlaceholderPage } from "@/components/placeholder-page";
+
+const rootRoute = createRootRoute({
+  component: () => (
+    <AppShell>
+      <Outlet />
+    </AppShell>
+  ),
+});
+
+type PageDef = {
+  path: string;
+  title: string;
+  description: string;
+  plannedFor: string;
+};
+
+// Placeholder route definitions. Real components are swapped in per task.
+const PAGES: PageDef[] = [
+  {
+    path: "/",
+    title: "Dashboard",
+    description: "Your spending, budgets and runway at a glance.",
+    plannedFor: "Task 12",
+  },
+  {
+    path: "/transactions",
+    title: "Transactions",
+    description: "Every expense, income and transfer across all accounts.",
+    plannedFor: "Task 2",
+  },
+  {
+    path: "/review",
+    title: "Review",
+    description: "Confirm the transactions the importer was unsure about.",
+    plannedFor: "Task 6",
+  },
+  {
+    path: "/trips",
+    title: "Trips",
+    description: "Weekend and short trips that override your Dublin base.",
+    plannedFor: "Task 4",
+  },
+  {
+    path: "/recurring",
+    title: "Recurring",
+    description: "Rent and other repeating costs, matched to real payments.",
+    plannedFor: "Task 11",
+  },
+  {
+    path: "/imports",
+    title: "Imports",
+    description: "Statement files picked up from your watched folder.",
+    plannedFor: "Task 5",
+  },
+  {
+    path: "/runway",
+    title: "Runway",
+    description: "Will your money last until May, and how much to transfer.",
+    plannedFor: "Task 13",
+  },
+  {
+    path: "/goals",
+    title: "Goals",
+    description: "Your emergency fund and other savings goals.",
+    plannedFor: "Task 12",
+  },
+  {
+    path: "/settings",
+    title: "Settings",
+    description: "Accounts, watched folder, categories and preferences.",
+    plannedFor: "Task 7",
+  },
+];
+
+const routes = PAGES.map((page) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: page.path,
+    component: () => (
+      <PlaceholderPage
+        title={page.title}
+        description={page.description}
+        plannedFor={page.plannedFor}
+      />
+    ),
+  }),
+);
+
+const routeTree = rootRoute.addChildren(routes);
+
+export const router = createRouter({ routeTree });
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}

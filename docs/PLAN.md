@@ -1,0 +1,156 @@
+# Implementation Plan: Travel & Exchange Budget Tracker
+
+> First execution step: save this entire plan verbatim as `docs/PLAN.md` in the workspace so it can be referred to anytime. Keep it updated if scope changes during execution.
+
+## Problem Statement
+A local-only budgeting web app for any multi-month trip or exchange abroad. The trip profile — base country, trip dates, home currency, spending currency, and budget currency — is configurable, so the same app serves different trips, destinations, and people. It imports bank and multi-currency wallet statements (OCBC, Revolut, YouTrip, and additional parsers over time) plus manual cash entries into one place, keeps base-country spending separate from trip spending, and provides analytics, spending forecasts, a trip money runway, and trip budget recommendations.
+
+## Configurable trip profile
+Everything trip-specific lives in settings and is editable at any time, with sensible defaults so a fresh install works out of the box:
+- **Base country** and its timezone (the default location; trips override it).
+- **Trip period** (start and end dates) that frames runway and forecast horizons.
+- **Home currency** (where money is funded from) and **display/spending currency**, shown side by side everywhere.
+- **Budget currency** (defaults to the display currency).
+- **Categories** and **budgets**, fully editable.
+- **Accounts** (banks and wallets), added as needed.
+Defaults ship as a starting template; none of these values are hardcoded into logic.
+
+## Requirements
+1. **Deployment:** Local-only web app bound to `127.0.0.1`, no auth. Structured so a hosted PWA with login can be added later: DB behind a repository layer, config from environment variables, stateless API, responsive UI.
+2. **Automated import:** A watched folder imports new files automatically. Each bank gets a PDF parser plus a CSV parser where available. Duplicates removed at file (SHA-256) and transaction level. Only uncertain transactions go to a review inbox.
+3. **Cash:** Fast manual cash entry. ATM withdrawals become transfers into a cash wallet, not spending.
+4. **Currency:** Each transaction stores original amount + currency. Conversion uses the bank's applied rate when shown, else ECB daily rate via Frankfurter, cached locally. The display and home currencies are shown side by side everywhere. Budgets set in the configured budget currency.
+5. **Country:** Location periods have start/end date-times with their own timezone; the configured base country is the default, trips override it. A statement-provided country is kept as a cross-check. Conflicts, and date-only transactions on border-crossing days, go to review. Per-transaction country override always wins.
+6. **Transfers between own accounts** (top-ups, currency exchanges, ATM withdrawals) are auto-detected and excluded from spending.
+7. **Recurring expenses:** Templates with a date range generate expected occurrences, matched to imported/manual transactions; after a grace window each is confirmed paid (incl. cash) or marked missed.
+8. **Categories:** Seed a default set (Accommodation, Academic, Food & groceries, Transport, Social life) plus an Emergency fund as a **savings goal** (not spending), plus system categories Income, Transfer, Uncategorised. Categories editable; auto-categorisation learns from corrections.
+9. **Predictions:** Month-end forecast per category with early warnings; trip-period runway with suggested recurring top-ups in the home currency.
+10. **Trip recommendations:** Blend trip history with a starter baseline; adjust destinations with Eurostat per-category price levels, World Bank fallback for countries Eurostat doesn't cover (e.g. UK), optional city multipliers. Show a range, per-category breakdown, and which sources were used.
+11. **UI:** Clean card-based dashboard, light/dark mode, shadcn/ui base with a few React Bits animations (count-ups, page transitions only). Design work goes through the Impeccable skill, referencing real finance apps. Responsive for later PWA.
+
+## Plan scope notes
+- **Impeccable install:** The execution agent installs Impeccable in the project (official setup from impeccable.style via `npx impeccable`), then runs `/impeccable init` and `/impeccable hooks on`.
+- **Sample/parser research:** Search online for public redacted EUR Revolut/YouTrip statement samples and format docs to harden parsers. Hosted statement-parser APIs are evaluated ONLY as an optional fallback. Because deployment is local-only and privacy-driven, any cloud parser API would send statement data off-machine; it is **optional, off by default, with local pdfplumber parsing as the default**.
+- **Dropdowns everywhere invalid input is possible:** currency (ISO list), country and city (bundled dataset), month, day, category, account, timezone, recurrence frequency, etc. Free text only for genuinely free fields (merchant, notes). This is an explicit rule in `DESIGN.md` and an acceptance criterion on every form-bearing task.
+
+## Background (research findings)
+**Statement formats (from real sample statements in `samples/`):**
+- **OCBC FRANK PDF:** RC4-encrypted, owner password only (opens with empty password; pdfminer.six can decrypt). Columns: Transaction Date | Value Date | Description | Cheque | Withdrawal | Deposit | Balance. Dates `DD MON` with no year (year from statement period; watch Dec/Jan rollover and rows dated after period end, e.g. `01 AUG` in July statement). Multi-line descriptions; merchant names truncated with a location letter sometimes stuck on ("Fish SoupS"). FX fee is a separate `CCY CONVERSION FEE / FOR: x SGD` row that may sit across a page break from its purchase; original foreign amount/rate not shown. Page 2 is a code legend. B/F, C/F and totals enable reconciliation. Plain-text extraction scrambles columns — parser must use word coordinates and infer amount direction from running-balance delta.
+- **YouTrip PDF:** One PDF per wallet currency. Columns: Completed Date (SGT) | Description | Money Out | Money In | Balance; times in SGT on a second line. Descriptions are Mastercard `NAME, CITY, COUNTRY` records, truncated ("SINGAPOR") — usable statement country. Opening/closing balance rows enable reconciliation.
+- **Revolut:** Two PDF formats — account statement (separate money out/in columns) and consolidated "Custom Statement" (one signed column plus Category, Tax, Fees). Sections per currency ("Personal Account (SGD)"). Same transaction can appear in both formats — dedupe across formats. Only 1 SGD transaction in samples, so EUR wallets/exchanges/multi-page unverified.
+- **Transfer keywords seen:** OCBC→YouTrip `COLLECTION/TRANSFER` + `COLL YOU TECHNOLOGI`; GrabPay `GRABPAY TOPUP`; Revolut `Apple Pay top-up by *NNNN`. PayNow counterparties are masked, so not usable for self-transfer detection.
+
+**Data sources:**
+- **Frankfurter v2** `api.frankfurter.dev/v2/rates?date=&base=EUR&quotes=SGD&providers=ecb` — free, no API key, daily history.
+- **Eurostat `prc_ppp_ind`** — per-category price levels, EU27=100 (e.g. Ireland "Restaurants and hotels" A0111 = 128.3). Covers EU/EFTA/Balkans; no recent UK data.
+- **World Bank `PA.NUS.PRVT.PP`** — household-consumption PPP for every country incl. UK; gives an overall price level.
+
+**Design references:** Copilot Money, Monarch Money, Lunch Money, YNAB, Linear. Browse real screens (Mobbin/Refero) over Dribbble concepts.
+
+## Proposed Solution
+
+Architecture: React SPA (Vite + shadcn) <-> FastAPI, both localhost-only on the local machine. A watchdog-based watched folder (`~/BudgetInbox`, path configurable) feeds ImportService. SQLite (WAL, daily backups) behind a repository layer. Services: FX, Location, Forecast, Recommendation. External (cached): Frankfurter, Eurostat, World Bank.
+
+Import pipeline: new file -> SHA-256 dedupe check -> detect bank/format by fingerprint -> parse to raw rows -> reconcile (opening + sum == closing; on failure move to `failed/` with reason and surface error) -> normalize (money, dates, tz, merchant) -> transaction dedupe -> transfer matching -> FX conversion (display + home currency) -> country assignment -> categorize -> recurring match -> set review flags -> atomic commit, move to `processed/`.
+
+**Key design decisions:**
+- **Stack — backend:** Python 3.12, FastAPI, SQLAlchemy 2 + Alembic, Pydantic v2, pdfplumber, watchdog, httpx, pytest + Hypothesis; `uv` for packages.
+- **Stack — frontend:** Vite + React + TypeScript, Tailwind v4, shadcn/ui, React Bits (sparingly), Recharts, TanStack Query + Router, react-hook-form + zod, date-fns-tz. API types generated from FastAPI OpenAPI via `openapi-typescript` so FE/BE can't drift.
+- **Money:** integer minor units + ISO currency code (never floats). Each transaction caches the display-currency and home-currency values with rate + rate source so reports are stable over time.
+- **Time:** each transaction stores a UTC instant + source timezone, OR a date only, with a `time_precision` field.
+- **Core tables:** `accounts` (bank, wallet currency, type; cash wallets per currency are accounts), `import_files`, `transactions`, `categories`, `category_rules`, `location_periods` (base + trips), `recurring_templates`, `recurring_occurrences`, `budgets`, `savings_goals`, `fx_rates`, `cost_indices`, `city_multipliers`, `settings` (holds the trip profile: base country, trip dates, currencies).
+- **Transaction kinds:** `expense | income | transfer | refund | savings`. Only expenses and refunds count as spending.
+- **Review reasons (list per transaction):** low-confidence category, ambiguous country, statement-country mismatch, possible duplicate, unmatched transfer, unmatched recurring, parse warning.
+- **Country assignment:** timestamped tx -> country of its location period; date-only tx -> that day's country if unambiguous, else departure country + review; manual overrides always win.
+- **Forecasts (simple, explainable stats, not ML):** month-end = spent-so-far + known upcoming recurring + variable run-rate (median daily spend over recent weeks excluding trip days/outliers); range via resampling; budget used as starting estimate early. Runway = balances + planned top-ups − projected spend to the configured trip end date; suggested home-currency transfer = shortfall + buffer at current rate.
+- **Trip recommendation formula:** normalise each past day's per-category spend to EU=100, multiply by destination per-category price level and city multiplier and days; blend history/baseline with `w = history_days / (history_days + k)`; range = 25th–75th percentile; each line shows its source.
+- **Security:** localhost only, no credentials, validate every upload; `samples/`, `*.db`, backups gitignored; daily SQLite backup + backup before every migration; if a bank ever sends a password-protected PDF, store the password in the OS keychain via `keyring`.
+
+## Task Breakdown
+
+**Task 1: Project scaffold and design foundation**
+- Monorepo: `backend/` (FastAPI, `/health`, env settings, Alembic init, SQLite WAL) and `frontend/` (Vite, Tailwind, shadcn init, app shell with sidebar, light/dark toggle, routing placeholders). Single `make dev` runs both; `make test`. `.gitignore` covering `samples/`, `*.db`, backups.
+- Install Impeccable (official setup), then `/impeccable init` and `/impeccable hooks on`. Write `PRODUCT.md` (travel & exchange budgeting, key tasks) and `DESIGN.md` (tokens, typography, spacing, category colours, motion rules limiting React Bits to count-ups/page transitions, and the **dropdown-first input rule**). Wire OpenAPI type generation.
+- Also create `docs/PLAN.md` containing this plan.
+- Tests: pytest health test; Vitest app-shell render test.
+- Demo: `make dev` opens styled app shell in light/dark; health check green.
+
+**Task 2: Core data model and manual cash expenses**
+- Money/time types; accounts, categories (seed default set + system), transactions models + migration. CRUD API for transactions. A cash account per configured currency. Quick-add sheet (floating button + `⌘K`) defaulting to the display currency/now/cash account — all constrained fields are dropdowns. Transactions table with filtering, sorting, inline edit of category and amount.
+- Tests: Hypothesis money-precision tests; API validation; RTL quick-add form test.
+- Demo: add a small cash coffee in the display currency; it appears under Food & groceries.
+
+**Task 3: FX service and dual-currency display**
+- Frankfurter client caching into `fx_rates`; weekend/holiday fallback to previous business day; priority statement-rate -> ECB -> latest cached (with review flag). Store converted values per transaction + backfill job. Amount component showing both currencies everywhere.
+- Tests: rate selection, weekend fallback, offline (mocked HTTP), rounding.
+- Demo: the coffee shows its display-currency and home-currency values side by side with a rate tooltip; works offline once cached.
+
+**Task 4: Location periods, trips and country tagging**
+- Location periods model (base + trips, start/end date-times + timezone) with overlap validation. Country assignment service (timestamp/date-only/border-day) with manual override. Trips page: timeline + create/edit dialog (country, city, timezone as dropdowns). Reassignment on change without touching overrides.
+- Tests: same-day two-country, date-only ambiguity flag, DST changes, overrides survive reassignment.
+- Demo: add a trip "Paris, 14 Feb 10:00 – 16 Feb 20:00" over a base country of Ireland; a 15 Feb cash entry tags as France, a 16 Feb 21:00 entry tags as the base country.
+
+**Task 5: Import pipeline and YouTrip parser**
+- `ImportService` with the pipeline stages and a parser interface (`detect()`, `parse()`, `reconcile()`). `import_files` model with SHA-256 + transaction-level dedupe. YouTrip PDF parser via word coordinates anchored on dates; extract SGT timestamps and statement country from `CITY,COUNTRY` (prefix-match truncations). Upload endpoint + Imports page (status, counts, errors). Committed synthetic test statements via reportlab; local-only tests against real sample statements. Research public EUR samples online to harden the parser.
+- Tests: golden parse tests, reconciliation failure, idempotent re-import, malformed PDF.
+- Demo: drag a YouTrip statement -> one card transaction with time, display + home currency, and a tagged statement country; re-upload imports nothing.
+
+**Task 6: Categorisation and review inbox**
+- Rule engine matching normalised merchant names (contains/regex/exact) with priority; ship a small set of example seed rules (e.g. transit operators -> Transport; common supermarkets -> Food) that are editable like any other rule. On correction, offer to create a rule and apply to similar. Keyboard-first review inbox (`j/k`, `1–9` category, `c` country, `Enter` confirm, `x` exclude), reason per item, bulk actions, sidebar badge count. Category/country pickers are dropdowns.
+- Tests: rule priority/conflicts, rule learning, review-state API; Impeccable `critique` of the inbox.
+- Demo: an uncategorised tx in the inbox; one keypress assigns a category + creates a rule; the next import auto-categorises.
+
+**Task 7: Watched folder automation**
+- watchdog observer in a background thread started with the API; wait for file write to settle before importing. Move to `processed/` or `failed/` with `.reason.txt`. Folder path configurable in Settings. OS notification + in-app toast for imports/failures/new review items. On startup, scan for files added while closed.
+- Tests: temp-folder integration, partial-write handling, restart catch-up.
+- Demo: copy a statement into `~/BudgetInbox`; within seconds it moves to `processed/`, toast appears, transactions in table.
+
+**Task 8: OCBC PDF parser**
+- Open encrypted file with empty password; skip legend/marketing pages; drop rotated side text (x > ~520pt); group multi-line descriptions by row anchor; infer year from period (Dec/Jan + after-period rows); use running-balance delta for amount direction; reconcile against B/F, C/F, totals. Link each `CCY CONVERSION FEE` to its purchase across page breaks; store fee on purchase + fee line counted in purchase category. Keep card DD/MM/YY (line 2) as occurrence date, posting date as posted.
+- Tests: both real samples (local-only); synthetic tests for page-break fees, year rollover, stuck location letters; reconciliation.
+- Demo: import both OCBC months; totals match exactly (Jul 23,087.46 / 24,500.59); Apple.com purchases show fees.
+
+**Task 9: Transfers between own accounts and cash wallet**
+- Transfer matcher: keyword rules (`COLL YOU TECHNOLOGI`, `GRABPAY TOPUP`, `top-up`, exchange rows), same amount (or FX-converted within tolerance), ±3-day window; linked pairs share `transfer_group_id`. `CASH WITHDRAWAL ATM` -> transfer into matching cash wallet. One-sided transfer -> review. Card-suffix mapping in Settings for Revolut `*NNNN` top-ups.
+- Tests: matching windows, FX tolerance, one-sided transfer, ATM-to-cash.
+- Demo: OCBC->YouTrip S$20 top-up shows as a linked transfer, excluded from spending.
+
+**Task 10: Revolut parsers (PDF formats and CSV)**
+- Parsers for account-statement PDF and consolidated PDF, one account per currency section. CSV parser validated against a real export when one is available. Currency exchanges as transfer pairs. Dedupe across formats (date, amount, normalised description, balance). CSV wins over PDF for the same period. Research public EUR Revolut samples/docs online.
+- Tests: both PDF samples, synthetic EUR pocket with an exchange, both-formats-keep-one-copy.
+- Demo: import both Revolut PDFs -> one transaction; top-up shown as transfer.
+
+**Task 11: Recurring expenses**
+- Templates (amount, currency, category, monthly/weekly, day, start/end, amount tolerance, grace days — all constrained fields dropdowns) generate occurrences. Matcher links imported/manual tx to occurrences. On grace expiry, item -> review inbox to confirm paid (incl. cash) or mark missed. Recurring page: upcoming, matched, missed.
+- Tests: generation over a multi-month range, matching tolerance, grace expiry, matched occurrence not double-counted.
+- Demo: a monthly rent template over the trip period -> one expected entry per month; a matching import links to the first.
+
+**Task 12: Budgets, emergency fund and analytics dashboard**
+- Monthly budgets per category in the budget currency, copy-last-month option. Emergency fund goal, contributions from savings transfers or manual allocations. Dashboard: month spend vs budget per category (display + home currency), base country vs trips split, spending by country, per-trip cards, 12-week trend, top merchants, cash vs card, emergency fund progress. Charts link through to filtered transactions.
+- Tests: aggregation queries (transfers excluded, refunds netted), budget edge cases; Impeccable `critique` + `polish` on dashboard.
+- Demo: dashboard with imported data; clicking a country lists that country's transactions.
+
+**Task 13: Predictions (month-end forecast and trip runway)**
+- Forecast service (run-rate + recurring, resampled range, budget as early estimate). Over-budget warnings on dashboard. Runway page: balances from latest statement closing balances + manual adjustments, planned top-ups, projection chart to the configured trip end date, suggested recurring home-currency transfer with working shown.
+- Tests: deterministic forecasts (fixed seeds), early-month no-history case, runway arithmetic.
+- Demo: mid-month a category shows "projected over budget"; Runway suggests a recurring home-currency transfer to stay above a chosen buffer.
+
+**Task 14: Cost indices and trip budget recommendations**
+- Eurostat + World Bank fetchers caching into `cost_indices` (year + source) with a refresh button. Map categories to Eurostat codes (A0111 confirmed for Restaurants & hotels; verify others during implementation). City multipliers in Settings. Starter-baseline editor. Trip planner: pick destination/dates/city (dropdowns) -> range, per-category breakdown, sources, history/baseline weighting; "Create trip with this budget" prefills a trip.
+- Tests: index normalisation, UK fallback path, blending weight, range narrows as history grows.
+- Demo: plan "London, 3 days" (World Bank fallback) vs "Lisbon, 3 days" (Eurostat per category); compare breakdowns.
+
+**Task 15: Hardening, polish and end-to-end verification**
+- Impeccable `audit` + `polish` on every page. Empty/loading/error states; shortcut help (`?`). Accessibility (contrast, focus, labels) and mobile breakpoints. Verify daily backups + restore. Data export to CSV and JSON. README (setup, folder workflow, adding a new parser).
+- Tests: Playwright E2E: drop files -> review -> dashboard -> quick-add cash -> create trip -> plan trip.
+- Demo: fresh clone -> `make dev` -> drop all samples -> reconciled dashboard with zero Impeccable detector findings.
+
+## Assumptions and open items
+- Revolut CSV parser and EUR-wallet handling built against synthetic + online-sourced samples first; validated on a real EUR export once one is available.
+- Statement times for Revolut/YouTrip assumed SGT (YouTrip header states SGT); parser tz setting adjustable if a statement differs.
+- No subcategories yet; categories renamable/addable.
+- Cloud statement-parser APIs are optional and off by default because they send data off-machine; local pdfplumber parsing is the default.
+- The trip profile (base country, dates, currencies) ships with defaults and is editable in Settings; no trip-specific value is hardcoded.
+
+## Execution log
+- Task 1 in progress.

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Impeccable UI detector",
+      "trigger": "PostFileSave",
+      "timeout": 180,
+      "description": "After a frontend UI file is saved, run the Impeccable design detector on changed files and surface findings to the agent.",
+      "matcher": "frontend/src/.*\\.(tsx|ts|css)$",
+      "action": {
+        "type": "command",
+        "command": "bash scripts/impeccable-detect-hook.sh"
+      }
+    }
+  ]
+}
