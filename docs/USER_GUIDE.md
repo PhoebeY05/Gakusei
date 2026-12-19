@@ -284,6 +284,34 @@ The **Runway page** answers "will my money last, and how much should I top up?"
 - If you might run short, it suggests a regular top-up from your home currency, sized to keep
   you above your buffer until the end of the trip at the current exchange rate.
 
+## Trip planner — budget a new destination
+
+The **Trip planner page** suggests a budget before you go somewhere new.
+- Pick a destination city from the dropdown and how many nights you'll stay.
+- The app estimates a per-category budget by blending two things: your own past trip
+  spending, and a cost index for that destination. The more history you have, the more it
+  leans on your own numbers; with little or no history it leans on the cost index.
+- The cost index comes from European price-level data, with a fallback source for the UK,
+  adjusted by a per-city multiplier. The result shows which source was used.
+- You get a total plus a per-category breakdown so you can see where the money goes.
+
+## Journey report — a keepsake you can keep forever
+
+The **Export / Report section in Settings** produces a self-contained report of your trip,
+meant to be kept and read on its own — so the key numbers survive even after you clear the
+database to free up space.
+- **Scope.** Whole trip by default, or narrow it to a date range or a single trip (useful for
+  taking a partial report before pruning old data).
+- **What you get.** A single `.zip` named `journey-report-<trip>-<date>.zip` containing three
+  files: a readable PDF (the keepsake), a CSV, and a JSON (the machine-readable backup). You
+  can also download the PDF on its own.
+- **Inside the PDF.** Your totals (by category, base country vs trips, by country, cash vs
+  card, income, savings), per-trip cards, highlights (biggest expenses, top merchants, busiest
+  days), budget-vs-actual, and the key charts as images — all in both currencies, so it reads
+  correctly offline in any PDF viewer with no app needed.
+- **Read-only.** Generating a report never changes or deletes anything. Clearing the database
+  is always a separate, deliberate step you take yourself.
+
 ---
 
 # Reference
@@ -291,7 +319,9 @@ The **Runway page** answers "will my money last, and how much should I top up?"
 ## Privacy and safety
 
 - **Local-only.** The app runs on your machine, has no login, and stores everything in a local
-  database. The only thing it fetches online is exchange rates, which are then cached.
+  database. The only thing it fetches online is exchange rates, which are then cached;
+  destination cost indices ship bundled with the app, so the trip planner and reports work
+  fully offline.
 - **No cloud parsing.** Statements are read on your machine, so statement data never leaves it.
 - **Backups.** Your data is backed up daily and before every update. Sample statements, the
   database, and backups are kept out of version control.
@@ -314,3 +344,5 @@ The **Runway page** answers "will my money last, and how much should I top up?"
 | See where money goes | Dashboard: category, country, base vs trips, trend |
 | Know if I'll overspend this month | Forecast "Heads up" banner |
 | Know how much to transfer from home | Runway page |
+| Budget a new destination before I go | Trip planner page |
+| Keep a copy of my trip after clearing data | Journey report (Settings → Export / Report) |
