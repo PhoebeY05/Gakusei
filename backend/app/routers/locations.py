@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.location.service import reassign_all
 from app.models.location_period import LocationPeriod
+from app.profiles.service import active_profile_id
 from app.schemas import (
     LocationPeriodCreate,
     LocationPeriodOut,
@@ -30,7 +31,9 @@ def _get_or_404(session: Session, period_id: int) -> LocationPeriod:
 def list_periods(session: Session = Depends(get_session)) -> list[LocationPeriod]:
     return list(
         session.scalars(
-            select(LocationPeriod).order_by(LocationPeriod.start_utc)
+            select(LocationPeriod)
+            .where(LocationPeriod.profile_id == active_profile_id(session))
+            .order_by(LocationPeriod.start_utc)
         ).all()
     )
 

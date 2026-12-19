@@ -16,6 +16,7 @@ from app.models.base import TransactionKind
 from app.models.category import Category
 from app.models.category_rule import CategoryRule, MatchType
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 
 
 def _cat(session, slug: str) -> Category:
@@ -28,6 +29,7 @@ def _cash_eur(session) -> Account:
 
 def _mk_tx(session, merchant, category_id=None):
     tx = Transaction(
+        profile_id=active_profile_id(session),
         account_id=_cash_eur(session).id,
         kind=TransactionKind.expense,
         amount_minor=500,

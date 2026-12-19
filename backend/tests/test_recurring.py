@@ -15,6 +15,7 @@ from app.models.recurring import (
     RecurringTemplate,
 )
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.recurring.service import (
     flag_overdue,
     generate_occurrences,
@@ -24,6 +25,7 @@ from app.recurring.service import (
 
 def _rent_template(session, **kw) -> RecurringTemplate:
     defaults = dict(
+        profile_id=active_profile_id(session),
         name="Rent",
         amount_minor=85000,
         currency="EUR",
@@ -97,6 +99,7 @@ def test_weekly_generation(db_session) -> None:
 def _expense(session, *, amount, on, currency="EUR", merchant="Rent"):
     acc = session.scalar(select(Account).where(Account.name == "Cash (EUR)"))
     tx = Transaction(
+        profile_id=active_profile_id(session),
         account_id=acc.id,
         kind=TransactionKind.expense,
         amount_minor=amount,

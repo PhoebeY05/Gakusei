@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.models.category import Category
 from app.models.category_rule import CategoryRule, MatchType
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 
 REVIEW_UNCATEGORISED = "low_confidence_category"
 
@@ -162,6 +163,7 @@ def learn_rule(
     if apply_to_similar:
         candidates = session.scalars(
             select(Transaction).where(
+                Transaction.profile_id == active_profile_id(session),
                 Transaction.is_reviewed.is_(False),
                 Transaction.category_id.is_(None),
             )

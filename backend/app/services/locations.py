@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.location.service import reassign_all
 from app.models.location_period import LocationPeriod
+from app.profiles.service import active_profile_id
 from app.schemas import LocationPeriodCreate, LocationPeriodUpdate
 
 
@@ -56,7 +57,10 @@ def _check_trip_overlaps(
     session: Session, start, end, exclude_id: int | None  # noqa: ANN001
 ) -> None:
     trips = session.scalars(
-        select(LocationPeriod).where(LocationPeriod.is_base.is_(False))
+        select(LocationPeriod).where(
+            LocationPeriod.is_base.is_(False),
+            LocationPeriod.profile_id == active_profile_id(session),
+        )
     ).all()
     for other in trips:
         if exclude_id is not None and other.id == exclude_id:
@@ -77,6 +81,7 @@ def create_trip(session: Session, payload: LocationPeriodCreate) -> LocationPeri
     _check_trip_overlaps(session, start, end, exclude_id=None)
 
     trip = LocationPeriod(
+        profile_id=active_profile_id(session),
         name=payload.name,
         country=payload.country.upper(),
         city=payload.city,

@@ -75,8 +75,10 @@ def test_resolve_with_learn_rule_categorises_future(client, db_session) -> None:
 def test_resolve_country_clears_mismatch(client, db_session) -> None:
     # Create a tx then force a country review flag via the model path.
     from app.models.transaction import Transaction
+    from app.profiles.service import active_profile_id
 
     tx = Transaction(
+        profile_id=active_profile_id(db_session),
         account_id=_cash_eur_id(db_session),
         kind="expense",
         amount_minor=500,

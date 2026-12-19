@@ -23,6 +23,7 @@ from app.models.budget import Budget, SavingsGoal
 from app.models.category import Category
 from app.models.location_period import LocationPeriod
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id, get_active_profile
 from app.schemas import ReportRequest
 
 
@@ -87,6 +88,7 @@ class ReportData:
 def _tx_date_bounds(session: Session) -> tuple[date | None, date | None]:
     row = session.execute(
         select(func.min(Transaction.occurred_on), func.max(Transaction.occurred_on))
+        .where(Transaction.profile_id == active_profile_id(session))
     ).one()
     return row[0], row[1]
 
@@ -110,7 +112,10 @@ def resolve_window(
         period = session.get(LocationPeriod, request.trip_id) if request.trip_id else None
         if period is None:
             period = session.scalar(
-                select(LocationPeriod).where(LocationPeriod.is_base.is_(False))
+                select(LocationPeriod).where(
+                    LocationPeriod.is_base.is_(False),
+                    LocationPeriod.profile_id == active_profile_id(session),
+                )
             )
         if period is None:
             today = date.today()
@@ -130,8 +135,9 @@ def resolve_window(
     return min_d, max_d + timedelta(days=1), None
 
 
-def _income_filter():
+def _income_filter(session: Session):
     return and_(
+        Transaction.profile_id == active_profile_id(session),
         Transaction.kind == TransactionKind.income,
         Transaction.is_excluded.is_(False),
         Transaction.amount_eur_minor.is_not(None),
@@ -144,7 +150,7 @@ def _income_sums(session: Session, start: date, end: date) -> tuple[int, int]:
             func.sum(Transaction.amount_eur_minor),
             func.sum(Transaction.amount_sgd_minor),
         )
-        .where(_income_filter())
+        .where(_income_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
     ).one()
     return int(row[0] or 0), int(row[1] or 0)
@@ -154,6 +160,7 @@ def _transfers_excluded_eur(session: Session, start: date, end: date) -> int:
     row = session.execute(
         select(func.sum(Transaction.amount_eur_minor))
         .where(
+            Transaction.profile_id == active_profile_id(session),
             Transaction.kind == TransactionKind.transfer,
             Transaction.amount_eur_minor.is_not(None),
         )
@@ -171,6 +178,7 @@ def _biggest_expenses(session: Session, start: date, end: date, limit: int = 5) 
             Transaction.amount_eur_minor,
             Transaction.amount_sgd_minor,
         )
+        .where(Transaction.profile_id == active_profile_id(session))
         .where(Transaction.kind == TransactionKind.expense)
         .where(Transaction.is_excluded.is_(False))
         .where(Transaction.amount_eur_minor.is_not(None))
@@ -203,7 +211,7 @@ def _busiest_days(session: Session, start: date, end: date, limit: int = 5) -> l
     )
     rows = session.execute(
         select(Transaction.occurred_on, signed.label("eur"))
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
         .group_by(Transaction.occurred_on)
         .order_by(signed.desc())
@@ -250,6 +258,12 @@ def assemble(
     """Build the full read-only ReportData for the requested scope."""
     generated_at = generated_at or datetime.now(UTC)
     settings = get_settings()
+    profile = get_active_profile(session)
+    home_country = profile.home_country if profile else settings.home_country
+    primary_currency = profile.primary_currency if profile else settings.primary_currency
+    secondary_currency = (
+        profile.secondary_currency if profile else settings.secondary_currency
+    )
     start, end, trip_id = resolve_window(session, request)
 
     total = analytics.month_total(session, start, end)
@@ -263,7 +277,10 @@ def assemble(
     transfers_excluded = _transfers_excluded_eur(session, start, end)
     # Read-only: fetch the emergency goal if present; never create it here.
     goal = session.scalar(
-        select(SavingsGoal).where(SavingsGoal.name == "Emergency fund")
+        select(SavingsGoal).where(
+            SavingsGoal.profile_id == active_profile_id(session),
+            SavingsGoal.name == "Emergency fund",
+        )
     )
     emergency_cat = session.scalar(
         select(Category).where(Category.slug == "emergency")
@@ -285,7 +302,12 @@ def assemble(
             r.category_id: r for r in analytics.spending_by_category(session, w_s, w_e)
         }
         categories = {c.id: c for c in session.scalars(select(Category)).all()}
-        for b in session.scalars(select(Budget).where(Budget.month == m_start)).all():
+        for b in session.scalars(
+            select(Budget).where(
+                Budget.profile_id == active_profile_id(session),
+                Budget.month == m_start,
+            )
+        ).all():
             spend = spend_rows.get(b.category_id)
             cat = categories.get(b.category_id)
             budget_vs_actual.append(
@@ -303,7 +325,10 @@ def assemble(
         p
         for p in session.scalars(
             select(LocationPeriod)
-            .where(LocationPeriod.is_base.is_(False))
+            .where(
+                LocationPeriod.is_base.is_(False),
+                LocationPeriod.profile_id == active_profile_id(session),
+            )
             .order_by(LocationPeriod.start_utc)
         ).all()
         if p.start_utc.date() < end
@@ -328,11 +353,14 @@ def assemble(
 
     count = session.scalar(
         select(func.count(Transaction.id)).where(
-            Transaction.occurred_on >= start, Transaction.occurred_on < end
+            Transaction.profile_id == active_profile_id(session),
+            Transaction.occurred_on >= start,
+            Transaction.occurred_on < end,
         )
     )
     unreviewed = session.scalar(
         select(func.count(Transaction.id))
+        .where(Transaction.profile_id == active_profile_id(session))
         .where(Transaction.is_reviewed.is_(False))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
     )
@@ -343,9 +371,9 @@ def assemble(
         end=end,
         trip_id=trip_id,
         generated_on=generated_at.date(),
-        home_country=settings.home_country,
-        primary_currency=settings.primary_currency,
-        secondary_currency=settings.secondary_currency,
+        home_country=home_country,
+        primary_currency=primary_currency,
+        secondary_currency=secondary_currency,
         total=total,
         by_category=by_category,
         base_vs_trips=base_vs,

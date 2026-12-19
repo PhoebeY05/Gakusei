@@ -39,6 +39,7 @@ from app.models.recurring import (
     RecurringTemplate,
 )
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 
 # Minimum days of history before the run-rate is trusted over the budget.
 _MIN_HISTORY_DAYS = 10
@@ -55,6 +56,7 @@ def _daily_spend_series(
 ) -> dict[date, int]:
     """Signed EUR spend per day in [start, end), one entry per day with spend."""
     conds = [
+        Transaction.profile_id == active_profile_id(session),
         Transaction.kind.in_(SPENDING_KINDS),
         Transaction.is_excluded.is_(False),
         Transaction.amount_eur_minor.is_not(None),
@@ -85,7 +87,10 @@ def _trip_days(session: Session, start: date, end: date) -> set[date]:
     """Calendar days covered by a non-base location period within the range."""
     days: set[date] = set()
     for p in session.scalars(
-        select(LocationPeriod).where(LocationPeriod.is_base.is_(False))
+        select(LocationPeriod).where(
+            LocationPeriod.is_base.is_(False),
+            LocationPeriod.profile_id == active_profile_id(session),
+        )
     ).all():
         p_start = p.start_utc.date()
         p_end = (p.end_utc.date() if p.end_utc else end)
@@ -130,6 +135,7 @@ def _upcoming_recurring(
     """Sum of expected recurring occurrences due from as_of to month end."""
     occs = session.scalars(
         select(RecurringOccurrence).where(
+            RecurringOccurrence.profile_id == active_profile_id(session),
             RecurringOccurrence.status == OccurrenceStatus.expected,
             RecurringOccurrence.due_date >= as_of,
             RecurringOccurrence.due_date < end,
@@ -173,7 +179,12 @@ def forecast_month(
     categories = {c.id: c for c in session.scalars(select(Category)).all()}
     budgets = {
         b.category_id: b.amount_eur_minor
-        for b in session.scalars(select(Budget).where(Budget.month == start)).all()
+        for b in session.scalars(
+            select(Budget).where(
+                Budget.profile_id == active_profile_id(session),
+                Budget.month == start,
+            )
+        ).all()
     }
 
     spent = _daily_spend_series(session, start, cursor, exclude_trip_days=False)
@@ -236,6 +247,7 @@ def _categories_with_upcoming_recurring(
     """Category ids that have an expected recurring occurrence due this month."""
     occs = session.scalars(
         select(RecurringOccurrence).where(
+            RecurringOccurrence.profile_id == active_profile_id(session),
             RecurringOccurrence.status == OccurrenceStatus.expected,
             RecurringOccurrence.due_date >= as_of,
             RecurringOccurrence.due_date < end,
@@ -253,6 +265,7 @@ def _spent_by_category(session: Session, start: date, end: date) -> dict[int | N
     rows = session.execute(
         select(Transaction.category_id, Transaction.amount_eur_minor, Transaction.kind)
         .where(
+            Transaction.profile_id == active_profile_id(session),
             Transaction.kind.in_(SPENDING_KINDS),
             Transaction.is_excluded.is_(False),
             Transaction.amount_eur_minor.is_not(None),
@@ -328,7 +341,10 @@ def _recurring_daily_load(session: Session) -> int:
     """Average daily EUR cost of active recurring templates (monthly/~30)."""
     total_monthly = 0
     for t in session.scalars(
-        select(RecurringTemplate).where(RecurringTemplate.is_active.is_(True))
+        select(RecurringTemplate).where(
+            RecurringTemplate.is_active.is_(True),
+            RecurringTemplate.profile_id == active_profile_id(session),
+        )
     ).all():
         if t.currency != "EUR":
             continue

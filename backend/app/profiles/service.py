@@ -1,0 +1,138 @@
+"""Trip-profile resolver and CRUD.
+
+Exactly one ``TripProfile`` row is active at a time. ``active_profile_id`` is the
+single authoritative resolver used by every per-profile service and by the
+background watcher (which runs with no request context), so no per-profile code
+has to thread a profile id through its call signature: it reads the active
+profile from the session.
+
+Per-profile reads filter by ``profile_id == active_profile_id(session)`` and
+creates stamp that same id. Switching the active profile therefore switches the
+whole data scope the rest of the app sees.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.models.trip_profile import TripProfile
+
+
+class ProfileError(Exception):
+    """Raised on an invalid profile operation (missing profile, no active)."""
+
+
+def get_active_profile(session: Session) -> TripProfile | None:
+    """Return the single active profile, or None if none is active yet."""
+    return session.scalar(
+        select(TripProfile).where(TripProfile.is_active.is_(True))
+    )
+
+
+def active_profile_id(session: Session) -> int:
+    """Return the id of the active profile.
+
+    This is the authoritative scope resolver. A fresh DB always has a seeded,
+    activated profile (see app.seed.seed_all), so a missing active profile is a
+    programming error rather than an expected state.
+    """
+    profile = get_active_profile(session)
+    if profile is None:
+        raise ProfileError("No active trip profile")
+    return profile.id
+
+
+def list_profiles(session: Session) -> list[TripProfile]:
+    return list(
+        session.scalars(select(TripProfile).order_by(TripProfile.id)).all()
+    )
+
+
+def get_profile(session: Session, profile_id: int) -> TripProfile | None:
+    return session.get(TripProfile, profile_id)
+
+
+def _defaults() -> dict[str, Any]:
+    settings = get_settings()
+    return {
+        "inbox_dir": str(settings.inbox_dir),
+        "home_country": settings.home_country,
+        "home_timezone": settings.home_timezone,
+        "primary_currency": settings.primary_currency,
+        "secondary_currency": settings.secondary_currency,
+    }
+
+
+def create_profile(
+    session: Session, data: dict[str, Any], *, activate: bool = False
+) -> TripProfile:
+    """Create a profile, falling back to env defaults for unset fields.
+
+    ``data`` must include ``name``; the home base and currencies default to the
+    configured settings when omitted. When ``activate`` is true the new profile
+    becomes the active one.
+    """
+    fields = _defaults()
+    fields.update({k: v for k, v in data.items() if v is not None})
+    if not fields.get("name"):
+        raise ProfileError("A profile needs a name")
+    profile = TripProfile(
+        name=fields["name"],
+        inbox_dir=fields.get("inbox_dir"),
+        home_country=fields["home_country"],
+        home_timezone=fields["home_timezone"],
+        primary_currency=fields["primary_currency"],
+        secondary_currency=fields["secondary_currency"],
+        is_active=False,
+    )
+    session.add(profile)
+    session.flush()
+    if activate:
+        set_active(session, profile.id)
+    session.commit()
+    session.refresh(profile)
+    return profile
+
+
+_EDITABLE_FIELDS = (
+    "name",
+    "inbox_dir",
+    "home_country",
+    "home_timezone",
+    "primary_currency",
+    "secondary_currency",
+)
+
+
+def update_profile(
+    session: Session, profile_id: int, data: dict[str, Any]
+) -> TripProfile:
+    profile = session.get(TripProfile, profile_id)
+    if profile is None:
+        raise ProfileError(f"Profile {profile_id} does not exist")
+    for field in _EDITABLE_FIELDS:
+        if field in data and data[field] is not None:
+            setattr(profile, field, data[field])
+    session.commit()
+    session.refresh(profile)
+    return profile
+
+
+def set_active(session: Session, profile_id: int) -> TripProfile:
+    """Make ``profile_id`` the only active profile."""
+    profile = session.get(TripProfile, profile_id)
+    if profile is None:
+        raise ProfileError(f"Profile {profile_id} does not exist")
+    for other in session.scalars(
+        select(TripProfile).where(TripProfile.is_active.is_(True))
+    ).all():
+        if other.id != profile_id:
+            other.is_active = False
+    profile.is_active = True
+    session.commit()
+    session.refresh(profile)
+    return profile

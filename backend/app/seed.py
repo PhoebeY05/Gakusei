@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -18,6 +18,8 @@ from app.models.base import AccountKind, CategoryGroup
 from app.models.category import Category
 from app.models.category_rule import CategoryRule, MatchType
 from app.models.location_period import LocationPeriod
+from app.models.trip_profile import TripProfile
+from app.profiles.service import active_profile_id, create_profile, get_active_profile
 from app.recommend.cost_index import CostIndexService
 
 # (slug, display name, group, colour token, sort order)
@@ -43,6 +45,27 @@ SEED_CASH_ACCOUNTS: list[tuple[str, str, str]] = [
     ("Cash (EUR)", "Cash", "EUR"),
     ("Cash (SGD)", "Cash", "SGD"),
 ]
+
+
+def seed_default_profile(session: Session) -> None:
+    """Create and activate a default trip profile on a fresh DB.
+
+    Named after the configured home base (e.g. "Dublin 2027") and populated from
+    env/defaults. No-op once any profile exists.
+    """
+    if get_active_profile(session) is not None:
+        return
+    if session.scalar(select(func.count()).select_from(TripProfile)):
+        return
+    settings = get_settings()
+    name = f"{_base_city(settings.home_timezone)} 2027"
+    create_profile(session, {"name": name}, activate=True)
+
+
+def _base_city(home_timezone: str) -> str:
+    """A human label for the default profile from the home timezone (best-effort)."""
+    tail = home_timezone.rsplit("/", 1)[-1]
+    return tail.replace("_", " ") or "Trip"
 
 
 def seed_categories(session: Session) -> None:
@@ -83,21 +106,28 @@ def seed_base_location(session: Session) -> None:
     Spans the exchange semester (Jan 1 – Jun 1, 2027) in the configured home
     timezone. The user can edit or extend it on the Trips page.
     """
+    profile_id = active_profile_id(session)
     existing_base = session.scalar(
-        select(LocationPeriod).where(LocationPeriod.is_base.is_(True))
+        select(LocationPeriod).where(
+            LocationPeriod.is_base.is_(True),
+            LocationPeriod.profile_id == profile_id,
+        )
     )
     if existing_base is not None:
         return
-    settings = get_settings()
-    tz = ZoneInfo(settings.home_timezone)
+    profile = get_active_profile(session)
+    home_country = profile.home_country if profile else get_settings().home_country
+    home_timezone = profile.home_timezone if profile else get_settings().home_timezone
+    tz = ZoneInfo(home_timezone)
     start = datetime(2027, 1, 1, 0, 0, tzinfo=tz)
     end = datetime(2027, 6, 1, 0, 0, tzinfo=tz)
     session.add(
         LocationPeriod(
+            profile_id=profile_id,
             name="Dublin base",
-            country=settings.home_country,
+            country=home_country,
             city="Dublin",
-            timezone=settings.home_timezone,
+            timezone=home_timezone,
             start_utc=start.astimezone(ZoneInfo("UTC")),
             end_utc=end.astimezone(ZoneInfo("UTC")),
             is_base=True,
@@ -149,6 +179,8 @@ def seed_cost_indices(session: Session) -> None:
 
 
 def seed_all(session: Session) -> None:
+    # The active profile must exist before any per-profile row is stamped.
+    seed_default_profile(session)
     seed_categories(session)
     seed_cash_accounts(session)
     seed_base_location(session)

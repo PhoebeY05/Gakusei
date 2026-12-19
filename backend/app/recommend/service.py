@@ -32,6 +32,7 @@ from app.models.base import TransactionKind
 from app.models.category import Category
 from app.models.location_period import LocationPeriod
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.recommend.cost_index import CATEGORY_SLUGS, CostIndexService
 
 # Blend prior: the baseline weighs as 7 days of history.
@@ -64,7 +65,10 @@ def _trip_days(session: Session) -> set[date]:
     """Calendar days covered by a non-base location period (past trips)."""
     days: set[date] = set()
     for p in session.scalars(
-        select(LocationPeriod).where(LocationPeriod.is_base.is_(False))
+        select(LocationPeriod).where(
+            LocationPeriod.is_base.is_(False),
+            LocationPeriod.profile_id == active_profile_id(session),
+        )
     ).all():
         start = p.start_utc.date()
         end = p.end_utc.date() if p.end_utc else start
@@ -93,6 +97,7 @@ def _history_daily_by_category(
             Transaction.kind,
         ).where(
             and_(
+                Transaction.profile_id == active_profile_id(session),
                 Transaction.kind.in_(SPENDING_KINDS),
                 Transaction.is_excluded.is_(False),
                 Transaction.amount_eur_minor.is_not(None),

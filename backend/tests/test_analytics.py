@@ -12,6 +12,7 @@ from app.models.account import Account
 from app.models.base import AccountKind, TransactionKind
 from app.models.category import Category
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 
 
 def _cat(session, slug) -> Category:
@@ -37,6 +38,7 @@ def _tx(
 ):
     acc = account or _acc(session, "Cash (EUR)")
     tx = Transaction(
+        profile_id=active_profile_id(session),
         account_id=acc.id,
         kind=kind,
         amount_minor=abs(eur),

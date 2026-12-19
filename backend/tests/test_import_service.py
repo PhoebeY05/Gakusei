@@ -108,10 +108,12 @@ def test_imported_transaction_gets_country_from_trip(db_session) -> None:
     from zoneinfo import ZoneInfo
 
     from app.models.location_period import LocationPeriod
+    from app.profiles.service import active_profile_id
 
     sg = ZoneInfo("Asia/Singapore")
     db_session.add(
         LocationPeriod(
+            profile_id=active_profile_id(db_session),
             name="Singapore visit",
             country="SG",
             timezone="Asia/Singapore",

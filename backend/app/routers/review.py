@@ -13,13 +13,15 @@ from app.location.service import (
     REVIEW_STATEMENT_MISMATCH,
 )
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.schemas import ReviewResolve, TransactionList, TransactionOut
 
 router = APIRouter(prefix="/review", tags=["review"])
 
 
-def _review_filter():
+def _review_filter(session: Session):
     return (
+        Transaction.profile_id == active_profile_id(session),
         Transaction.is_reviewed.is_(False),
         func.json_array_length(Transaction.review_reasons) > 0,
     )
@@ -27,7 +29,7 @@ def _review_filter():
 
 @router.get("", response_model=TransactionList)
 def list_review(session: Session = Depends(get_session)) -> TransactionList:
-    conds = _review_filter()
+    conds = _review_filter(session)
     total = session.scalar(
         select(func.count()).select_from(Transaction).where(*conds)
     ) or 0
@@ -44,7 +46,7 @@ def list_review(session: Session = Depends(get_session)) -> TransactionList:
 @router.get("/count", response_model=dict)
 def review_count(session: Session = Depends(get_session)) -> dict[str, int]:
     total = session.scalar(
-        select(func.count()).select_from(Transaction).where(*_review_filter())
+        select(func.count()).select_from(Transaction).where(*_review_filter(session))
     ) or 0
     return {"count": total}
 

@@ -12,6 +12,7 @@ from app.models.base import TransactionKind
 from app.models.category import Category
 from app.models.location_period import LocationPeriod
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.recommend import service as recommend
 
 UTC = ZoneInfo("UTC")
@@ -27,6 +28,7 @@ def _acc(session) -> Account:
 
 def _trip_period(session, *, start: date, end: date) -> LocationPeriod:
     p = LocationPeriod(
+        profile_id=active_profile_id(session),
         name="Past trip",
         country="FR",
         city="Paris",
@@ -43,6 +45,7 @@ def _trip_period(session, *, start: date, end: date) -> LocationPeriod:
 def _spend(session, *, eur, on, category) -> None:
     session.add(
         Transaction(
+            profile_id=active_profile_id(session),
             account_id=_acc(session).id,
             kind=TransactionKind.expense,
             amount_minor=eur,

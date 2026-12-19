@@ -49,6 +49,11 @@ class Transaction(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
+    # --- Profile scope (Task: trip profiles) ---
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("trip_profiles.id"), index=True, nullable=True
+    )
+
     # --- Relationships ---
     account_id: Mapped[int] = mapped_column(
         ForeignKey("accounts.id", ondelete="RESTRICT"), nullable=False

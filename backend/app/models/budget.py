@@ -19,10 +19,15 @@ from app.models.base import TimestampMixin
 class Budget(TimestampMixin, Base):
     __tablename__ = "budgets"
     __table_args__ = (
-        UniqueConstraint("category_id", "month", name="uq_budget_category_month"),
+        UniqueConstraint(
+            "profile_id", "category_id", "month", name="uq_budget_profile_category_month"
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("trip_profiles.id"), index=True, nullable=True
+    )
     category_id: Mapped[int] = mapped_column(
         ForeignKey("categories.id", ondelete="CASCADE"), nullable=False
     )
@@ -36,6 +41,9 @@ class SavingsGoal(TimestampMixin, Base):
     __tablename__ = "savings_goals"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("trip_profiles.id"), index=True, nullable=True
+    )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     # Optional category this goal is backed by (the seeded Emergency fund).
     category_id: Mapped[int | None] = mapped_column(

@@ -20,6 +20,7 @@ from app.models.base import TimePrecision, TransactionKind
 from app.models.category import Category
 from app.models.transaction import Transaction
 from app.money import CURRENCY_EXPONENTS, MoneyError
+from app.profiles.service import active_profile_id
 from app.recurring.service import match_all as recurring_match_all
 from app.schemas import TransactionCreate, TransactionUpdate
 
@@ -74,6 +75,7 @@ def create_transaction(session: Session, payload: TransactionCreate) -> Transact
         occurred_at = occurred_at.astimezone(UTC)
 
     tx = Transaction(
+        profile_id=active_profile_id(session),
         account_id=payload.account_id,
         category_id=payload.category_id,
         kind=payload.kind,
@@ -182,7 +184,7 @@ def list_transactions(
     stmt = select(Transaction)
     count_stmt = select(func.count()).select_from(Transaction)
 
-    conditions = []
+    conditions = [Transaction.profile_id == active_profile_id(session)]
     if account_id is not None:
         conditions.append(Transaction.account_id == account_id)
     if category_id is not None:

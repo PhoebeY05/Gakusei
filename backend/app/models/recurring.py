@@ -44,6 +44,9 @@ class RecurringTemplate(TimestampMixin, Base):
     __tablename__ = "recurring_templates"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("trip_profiles.id"), index=True, nullable=True
+    )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     amount_minor: Mapped[int] = mapped_column(Integer, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
@@ -77,6 +80,9 @@ class RecurringOccurrence(TimestampMixin, Base):
     __tablename__ = "recurring_occurrences"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("trip_profiles.id"), index=True, nullable=True
+    )
     template_id: Mapped[int] = mapped_column(
         ForeignKey("recurring_templates.id", ondelete="CASCADE"), nullable=False
     )

@@ -12,6 +12,7 @@ from app.models.recurring import (
     RecurringOccurrence,
     RecurringTemplate,
 )
+from app.profiles.service import active_profile_id
 from app.recurring.service import (
     confirm_paid,
     generate_occurrences,
@@ -31,7 +32,10 @@ router = APIRouter(prefix="/recurring", tags=["recurring"])
 def _occ_out(session: Session, template_id: int) -> list[RecurringOccurrenceOut]:
     occs = session.scalars(
         select(RecurringOccurrence)
-        .where(RecurringOccurrence.template_id == template_id)
+        .where(
+            RecurringOccurrence.template_id == template_id,
+            RecurringOccurrence.profile_id == active_profile_id(session),
+        )
         .order_by(RecurringOccurrence.due_date)
     ).all()
     return [RecurringOccurrenceOut.model_validate(o) for o in occs]
@@ -42,7 +46,9 @@ def list_templates(
     session: Session = Depends(get_session),
 ) -> list[RecurringTemplateWithOccurrences]:
     templates = session.scalars(
-        select(RecurringTemplate).order_by(RecurringTemplate.name)
+        select(RecurringTemplate)
+        .where(RecurringTemplate.profile_id == active_profile_id(session))
+        .order_by(RecurringTemplate.name)
     ).all()
     out = []
     for t in templates:
@@ -66,6 +72,7 @@ def create_template(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "End date is before start date"
         )
     template = RecurringTemplate(
+        profile_id=active_profile_id(session),
         name=payload.name,
         amount_minor=payload.amount_minor,
         currency=payload.currency.upper(),

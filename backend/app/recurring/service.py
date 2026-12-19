@@ -27,6 +27,7 @@ from app.models.recurring import (
     RecurringTemplate,
 )
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 
 REVIEW_UNMATCHED_RECURRING = "unmatched_recurring"
 
@@ -87,6 +88,7 @@ def generate_occurrences(
         if due in existing:
             continue
         occ = RecurringOccurrence(
+            profile_id=template.profile_id,
             template_id=template.id,
             due_date=due,
             amount_minor=template.amount_minor,
@@ -105,6 +107,7 @@ def _candidate_transactions(
     lo = occ.due_date - timedelta(days=template.grace_days)
     hi = occ.due_date + timedelta(days=template.grace_days)
     stmt = select(Transaction).where(
+        Transaction.profile_id == active_profile_id(session),
         Transaction.occurred_on >= lo,
         Transaction.occurred_on <= hi,
         Transaction.currency == occ.currency,
@@ -121,17 +124,20 @@ def match_all(session: Session) -> int:
     A transaction already linked to another occurrence is not reused.
     """
     linked = 0
+    profile_id = active_profile_id(session)
     used_tx = {
         o.transaction_id
         for o in session.scalars(
             select(RecurringOccurrence).where(
-                RecurringOccurrence.transaction_id.is_not(None)
+                RecurringOccurrence.profile_id == profile_id,
+                RecurringOccurrence.transaction_id.is_not(None),
             )
         ).all()
     }
     occurrences = session.scalars(
         select(RecurringOccurrence).where(
-            RecurringOccurrence.status == OccurrenceStatus.expected
+            RecurringOccurrence.profile_id == profile_id,
+            RecurringOccurrence.status == OccurrenceStatus.expected,
         )
     ).all()
     for occ in occurrences:
@@ -163,7 +169,8 @@ def flag_overdue(session: Session, *, as_of: date | None = None) -> list[Recurri
     overdue: list[RecurringOccurrence] = []
     for occ in session.scalars(
         select(RecurringOccurrence).where(
-            RecurringOccurrence.status == OccurrenceStatus.expected
+            RecurringOccurrence.profile_id == active_profile_id(session),
+            RecurringOccurrence.status == OccurrenceStatus.expected,
         )
     ).all():
         template = session.get(RecurringTemplate, occ.template_id)

@@ -20,6 +20,7 @@ from app.fx.service import FxService, RateUnavailableError
 from app.models.base import RateSource
 from app.models.transaction import Transaction
 from app.money import currency_exponent
+from app.profiles.service import active_profile_id
 
 
 def _to_minor(amount: Decimal, currency: str) -> int:
@@ -98,7 +99,10 @@ def backfill_missing(
     session: Session, *, allow_network: bool = True, limit: int | None = None
 ) -> int:
     """Fill reporting values for transactions missing them. Returns the count."""
-    stmt = select(Transaction).where(Transaction.amount_eur_minor.is_(None))
+    stmt = select(Transaction).where(
+        Transaction.amount_eur_minor.is_(None),
+        Transaction.profile_id == active_profile_id(session),
+    )
     if limit is not None:
         stmt = stmt.limit(limit)
     rows = list(session.scalars(stmt).all())

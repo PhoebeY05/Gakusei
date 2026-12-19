@@ -38,6 +38,7 @@ from app.models.account import Account
 from app.models.base import AccountKind, TimePrecision, TransactionKind
 from app.models.import_file import ImportFile, ImportStatus
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.recurring.service import match_all as recurring_match_all
 from app.transfers.service import book_atm_cash, classify_kind, is_atm_withdrawal, match_transfers
 
@@ -62,9 +63,13 @@ class ImportService:
 
     def import_bytes(self, filename: str, data: bytes) -> ImportResult:
         sha = hashlib.sha256(data).hexdigest()
+        profile_id = active_profile_id(self.session)
 
         existing = self.session.scalar(
-            select(ImportFile).where(ImportFile.sha256 == sha)
+            select(ImportFile).where(
+                ImportFile.profile_id == profile_id,
+                ImportFile.sha256 == sha,
+            )
         )
         if existing is not None:
             return ImportResult(
@@ -80,7 +85,7 @@ class ImportService:
             )
 
         parser = self._detect(filename, data)
-        record = ImportFile(filename=filename, sha256=sha)
+        record = ImportFile(profile_id=profile_id, filename=filename, sha256=sha)
         self.session.add(record)
 
         if parser is None:
@@ -214,15 +219,20 @@ class ImportService:
         record: ImportFile,
         row: ParsedRow,
     ) -> str:
+        profile_id = active_profile_id(self.session)
         dedupe_key = self._dedupe_key(account, source, row)
         existing = self.session.scalar(
-            select(Transaction).where(Transaction.dedupe_key == dedupe_key)
+            select(Transaction).where(
+                Transaction.profile_id == profile_id,
+                Transaction.dedupe_key == dedupe_key,
+            )
         )
         if existing is not None:
             return "duplicate"
 
         kind = self._infer_kind(row)
         tx = Transaction(
+            profile_id=profile_id,
             account_id=account.id,
             kind=kind,
             amount_minor=abs(row.amount_minor),

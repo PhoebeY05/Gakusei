@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.models.budget import Budget, SavingsGoal
 from app.models.category import Category
+from app.profiles.service import active_profile_id
 
 
 def set_budget(
@@ -16,9 +17,12 @@ def set_budget(
 ) -> Budget:
     """Upsert a category's budget for a month (month normalised to the 1st)."""
     first = month.replace(day=1)
+    profile_id = active_profile_id(session)
     existing = session.scalar(
         select(Budget).where(
-            Budget.category_id == category_id, Budget.month == first
+            Budget.profile_id == profile_id,
+            Budget.category_id == category_id,
+            Budget.month == first,
         )
     )
     if existing is not None:
@@ -26,7 +30,10 @@ def set_budget(
         session.commit()
         return existing
     budget = Budget(
-        category_id=category_id, month=first, amount_eur_minor=amount_eur_minor
+        profile_id=profile_id,
+        category_id=category_id,
+        month=first,
+        amount_eur_minor=amount_eur_minor,
     )
     session.add(budget)
     session.commit()
@@ -36,21 +43,27 @@ def set_budget(
 def copy_last_month(session: Session, month: date) -> int:
     """Copy the previous month's budgets into ``month``. Returns count copied."""
     first = month.replace(day=1)
+    profile_id = active_profile_id(session)
     prev = (first.replace(year=first.year - 1, month=12) if first.month == 1
             else first.replace(month=first.month - 1))
     prev_budgets = session.scalars(
-        select(Budget).where(Budget.month == prev)
+        select(Budget).where(
+            Budget.profile_id == profile_id, Budget.month == prev
+        )
     ).all()
     copied = 0
     for b in prev_budgets:
         existing = session.scalar(
             select(Budget).where(
-                Budget.category_id == b.category_id, Budget.month == first
+                Budget.profile_id == profile_id,
+                Budget.category_id == b.category_id,
+                Budget.month == first,
             )
         )
         if existing is None:
             session.add(
                 Budget(
+                    profile_id=profile_id,
                     category_id=b.category_id,
                     month=first,
                     amount_eur_minor=b.amount_eur_minor,
@@ -63,13 +76,20 @@ def copy_last_month(session: Session, month: date) -> int:
 
 def get_or_create_emergency_goal(session: Session) -> SavingsGoal:
     """The emergency fund goal, backed by the seeded 'emergency' category."""
-    goal = session.scalar(select(SavingsGoal).where(SavingsGoal.name == "Emergency fund"))
+    profile_id = active_profile_id(session)
+    goal = session.scalar(
+        select(SavingsGoal).where(
+            SavingsGoal.profile_id == profile_id,
+            SavingsGoal.name == "Emergency fund",
+        )
+    )
     if goal is not None:
         return goal
     category = session.scalar(
         select(Category).where(Category.slug == "emergency")
     )
     goal = SavingsGoal(
+        profile_id=profile_id,
         name="Emergency fund",
         category_id=category.id if category else None,
         target_eur_minor=0,

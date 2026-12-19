@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 from app.models.account import Account
 from app.models.base import AccountKind, TransactionKind
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 
 REVIEW_UNMATCHED_TRANSFER = "unmatched_transfer"
 
@@ -98,6 +99,7 @@ def book_atm_cash(session: Session, tx: Transaction) -> Transaction | None:
     tx.transfer_direction = "out"
 
     deposit = Transaction(
+        profile_id=tx.profile_id,
         account_id=cash.id,
         kind=TransactionKind.transfer,
         amount_minor=abs(tx.amount_minor),
@@ -148,6 +150,7 @@ def match_transfers(session: Session) -> int:
     legs = list(
         session.scalars(
             select(Transaction).where(
+                Transaction.profile_id == active_profile_id(session),
                 Transaction.kind == TransactionKind.transfer,
                 Transaction.transfer_group_id.is_(None),
             )

@@ -11,6 +11,7 @@ from app.importing.service import ImportService
 from app.models.account import Account
 from app.models.base import AccountKind, TransactionKind
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.transfers.service import (
     REVIEW_UNMATCHED_TRANSFER,
     book_atm_cash,
@@ -35,6 +36,7 @@ def _mk(
     on=date(2027, 1, 10),
 ):
     tx = Transaction(
+        profile_id=active_profile_id(session),
         account_id=account_id or _cash_eur(session).id,
         kind=kind,
         amount_minor=abs(amount),
@@ -137,6 +139,7 @@ def test_match_links_cross_currency_within_tolerance(db_session) -> None:
 
     # 29.00 SGD out (~20.00 EUR) and 20.00 EUR in -> match via EUR values.
     out = Transaction(
+        profile_id=active_profile_id(db_session),
         account_id=ocbc.id,
         kind=TransactionKind.transfer,
         amount_minor=2900,
@@ -149,6 +152,7 @@ def test_match_links_cross_currency_within_tolerance(db_session) -> None:
         review_reasons=[],
     )
     inc = Transaction(
+        profile_id=active_profile_id(db_session),
         account_id=yt.id,
         kind=TransactionKind.transfer,
         amount_minor=2000,

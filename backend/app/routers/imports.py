@@ -10,6 +10,7 @@ from app.db import get_session
 from app.importing.registry import default_parsers
 from app.importing.service import ImportService
 from app.models.import_file import ImportFile
+from app.profiles.service import active_profile_id
 from app.schemas import ImportFileOut, ImportResultOut
 
 router = APIRouter(prefix="/imports", tags=["imports"])
@@ -30,6 +31,8 @@ async def upload_file(
 def list_imports(session: Session = Depends(get_session)) -> list[ImportFile]:
     return list(
         session.scalars(
-            select(ImportFile).order_by(ImportFile.created_at.desc())
+            select(ImportFile)
+            .where(ImportFile.profile_id == active_profile_id(session))
+            .order_by(ImportFile.created_at.desc())
         ).all()
     )

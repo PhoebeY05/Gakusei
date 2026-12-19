@@ -13,6 +13,7 @@ from app.models.base import TransactionKind
 from app.models.category import Category
 from app.models.recurring import Frequency, RecurringTemplate
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.recurring.service import generate_occurrences
 
 
@@ -26,6 +27,7 @@ def _acc(session) -> Account:
 
 def _spend(session, *, eur, on, category=None):
     tx = Transaction(
+        profile_id=active_profile_id(session),
         account_id=_acc(session).id,
         kind=TransactionKind.expense,
         amount_minor=eur,
@@ -95,6 +97,7 @@ def test_over_budget_flagged(db_session) -> None:
 def test_upcoming_recurring_included(db_session) -> None:
     acc = _acc(db_session)
     t = RecurringTemplate(
+        profile_id=active_profile_id(db_session),
         name="Rent",
         amount_minor=85000,
         currency="EUR",

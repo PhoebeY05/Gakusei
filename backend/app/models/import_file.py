@@ -10,7 +10,15 @@ from __future__ import annotations
 import enum
 from datetime import datetime
 
-from sqlalchemy import DateTime, Enum, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    DateTime,
+    Enum,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -28,9 +36,16 @@ class ImportStatus(enum.StrEnum):
 
 class ImportFile(TimestampMixin, Base):
     __tablename__ = "import_files"
-    __table_args__ = (UniqueConstraint("sha256", name="uq_import_sha256"),)
+    # The same statement may be imported independently into different profiles,
+    # so the sha256 is unique per profile rather than globally.
+    __table_args__ = (
+        UniqueConstraint("profile_id", "sha256", name="uq_import_profile_sha256"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("trip_profiles.id"), index=True, nullable=True
+    )
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     # Parser id that claimed the file, e.g. "youtrip_pdf", "cash_text".

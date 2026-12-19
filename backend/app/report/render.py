@@ -39,6 +39,7 @@ from sqlalchemy.orm import Session
 from app.models.account import Account
 from app.models.category import Category
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.report.service import ReportData
 from app.schemas import (
     BaseVsTrips,
@@ -455,7 +456,11 @@ def build_csv(session: Session, start: date, end: date) -> bytes:
     accounts = {a.id: a.name for a in session.scalars(select(Account)).all()}
     rows = session.scalars(
         select(Transaction)
-        .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
+        .where(
+            Transaction.profile_id == active_profile_id(session),
+            Transaction.occurred_on >= start,
+            Transaction.occurred_on < end,
+        )
         .order_by(Transaction.occurred_on, Transaction.id)
     ).all()
     out = io.StringIO()

@@ -25,13 +25,15 @@ from app.models.base import TransactionKind
 from app.models.budget import Budget
 from app.models.category import Category
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id, get_active_profile
 
 # Transaction kinds that count as spending.
 SPENDING_KINDS = (TransactionKind.expense, TransactionKind.refund)
 
 
-def _spending_filter():
+def _spending_filter(session: Session):
     return and_(
+        Transaction.profile_id == active_profile_id(session),
         Transaction.kind.in_(SPENDING_KINDS),
         Transaction.is_excluded.is_(False),
         Transaction.amount_eur_minor.is_not(None),
@@ -86,7 +88,7 @@ def spending_by_category(
             _signed_eur().label("eur"),
             _signed_sgd().label("sgd"),
         )
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
         .group_by(Transaction.category_id)
     ).all()
@@ -95,7 +97,10 @@ def spending_by_category(
     budgets = {
         b.category_id: b.amount_eur_minor
         for b in session.scalars(
-            select(Budget).where(Budget.month == start.replace(day=1))
+            select(Budget).where(
+                Budget.profile_id == active_profile_id(session),
+                Budget.month == start.replace(day=1),
+            )
         ).all()
     }
 
@@ -134,7 +139,7 @@ def spending_by_category(
 def spending_by_country(session: Session, start: date, end: date) -> list[dict]:
     rows = session.execute(
         select(Transaction.country, _signed_eur().label("eur"))
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
         .group_by(Transaction.country)
     ).all()
@@ -150,10 +155,11 @@ def spending_by_country(session: Session, start: date, end: date) -> list[dict]:
 
 def base_vs_trips(session: Session, start: date, end: date) -> dict:
     """Split spending between the home-base country and everywhere else."""
-    home = get_settings().home_country
+    profile = get_active_profile(session)
+    home = profile.home_country if profile else get_settings().home_country
     rows = session.execute(
         select(Transaction.country, _signed_eur().label("eur"))
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
         .group_by(Transaction.country)
     ).all()
@@ -174,7 +180,7 @@ def weekly_trend(session: Session, weeks: int = 12) -> list[dict]:
     start = today - timedelta(weeks=weeks)
     rows = session.execute(
         select(Transaction.occurred_on, Transaction.amount_eur_minor, Transaction.kind)
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start)
     ).all()
     buckets: dict[str, int] = {}
@@ -189,7 +195,7 @@ def weekly_trend(session: Session, weeks: int = 12) -> list[dict]:
 def top_merchants(session: Session, start: date, end: date, limit: int = 5) -> list[dict]:
     rows = session.execute(
         select(Transaction.merchant, _signed_eur().label("eur"))
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
         .where(Transaction.merchant.is_not(None))
         .group_by(Transaction.merchant)
@@ -210,7 +216,7 @@ def cash_vs_card(session: Session, start: date, end: date) -> dict:
         select(Account.kind, _signed_eur().label("eur"))
         .select_from(Transaction)
         .join(Account, Account.id == Transaction.account_id)
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
         .group_by(Account.kind)
     ).all()
@@ -228,7 +234,7 @@ def cash_vs_card(session: Session, start: date, end: date) -> dict:
 def month_total(session: Session, start: date, end: date) -> dict:
     row = session.execute(
         select(_signed_eur(), _signed_sgd())
-        .where(_spending_filter())
+        .where(_spending_filter(session))
         .where(Transaction.occurred_on >= start, Transaction.occurred_on < end)
     ).one()
     return {

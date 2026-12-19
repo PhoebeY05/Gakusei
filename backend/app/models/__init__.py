@@ -16,6 +16,7 @@ from app.models.import_file import ImportFile  # noqa: F401
 from app.models.location_period import LocationPeriod  # noqa: F401
 from app.models.recurring import RecurringOccurrence, RecurringTemplate  # noqa: F401
 from app.models.transaction import Transaction  # noqa: F401
+from app.models.trip_profile import TripProfile  # noqa: F401
 
 __all__ = [
     "Account",
@@ -30,4 +31,5 @@ __all__ = [
     "RecurringTemplate",
     "SavingsGoal",
     "Transaction",
+    "TripProfile",
 ]

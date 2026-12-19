@@ -14,6 +14,7 @@ from app.models.base import AccountKind, TransactionKind
 from app.models.category import Category
 from app.models.location_period import LocationPeriod
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id
 from app.report import render
 from app.report import service as report_svc
 from app.schemas import ReportRequest
@@ -44,6 +45,7 @@ def _tx(
 ):
     acc = account or _acc(session, "Cash (EUR)")
     tx = Transaction(
+        profile_id=active_profile_id(session),
         account_id=acc.id,
         kind=kind,
         amount_minor=abs(eur),
@@ -65,6 +67,7 @@ def _tx(
 
 def _trip(session, *, name, country, start, end, city=None) -> LocationPeriod:
     period = LocationPeriod(
+        profile_id=active_profile_id(session),
         name=name,
         country=country,
         city=city,

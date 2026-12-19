@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.models.location_period import LocationPeriod
 from app.models.transaction import Transaction
+from app.profiles.service import active_profile_id, get_active_profile
 
 REVIEW_AMBIGUOUS_COUNTRY = "ambiguous_country"
 REVIEW_STATEMENT_MISMATCH = "statement_country_mismatch"
@@ -63,8 +64,24 @@ def _covers_instant(period: LocationPeriod, instant: datetime) -> bool:
     return True
 
 
+def _home_country(session: Session) -> str:
+    profile = get_active_profile(session)
+    return profile.home_country if profile else get_settings().home_country
+
+
+def _home_timezone(session: Session) -> str:
+    profile = get_active_profile(session)
+    return profile.home_timezone if profile else get_settings().home_timezone
+
+
 def _periods(session: Session) -> list[LocationPeriod]:
-    return list(session.scalars(select(LocationPeriod)).all())
+    return list(
+        session.scalars(
+            select(LocationPeriod).where(
+                LocationPeriod.profile_id == active_profile_id(session)
+            )
+        ).all()
+    )
 
 
 def _country_at_instant(
@@ -86,7 +103,7 @@ def assign_country(
     session: Session, tx: Transaction, *, home_country: str | None = None
 ) -> CountryAssignment:
     """Compute the country for a transaction from current location periods."""
-    home = home_country or get_settings().home_country
+    home = home_country or _home_country(session)
     periods = _periods(session)
 
     if tx.time_precision.value == "datetime" and tx.occurred_at_utc is not None:
@@ -101,7 +118,7 @@ def assign_country(
     # countries in chronological order. We sample every period's timezone plus
     # the home timezone so a border crossing at any wall-clock boundary shows up.
     day = tx.occurred_on
-    samples = _day_samples(periods, day, home)
+    samples = _day_samples(periods, day, home, _home_timezone(session))
     ordered: list[str] = []
     for _instant, country in samples:
         if not ordered or ordered[-1] != country:
@@ -125,14 +142,14 @@ def assign_country(
 
 
 def _day_samples(
-    periods: list[LocationPeriod], day: date, home: str
+    periods: list[LocationPeriod], day: date, home: str, home_timezone: str
 ) -> list[tuple[datetime, str]]:
     """Country at a sequence of instants across the calendar day.
 
     Samples the day boundaries and each period transition that falls inside the
     day, so a crossing is detected regardless of when in the day it happens.
     """
-    zones = {p.timezone for p in periods} | {get_settings().home_timezone}
+    zones = {p.timezone for p in periods} | {home_timezone}
 
     instants: set[datetime] = set()
     for tzname in zones:
@@ -190,7 +207,13 @@ def reassign_all(session: Session) -> int:
     country but have statement-mismatch review re-evaluated against it. Returns
     the number of non-override rows reassigned.
     """
-    rows = list(session.scalars(select(Transaction)).all())
+    rows = list(
+        session.scalars(
+            select(Transaction).where(
+                Transaction.profile_id == active_profile_id(session)
+            )
+        ).all()
+    )
     changed = 0
     for tx in rows:
         if tx.country_is_override:

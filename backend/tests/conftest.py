@@ -17,6 +17,7 @@ from sqlalchemy.pool import StaticPool
 from app.db import Base, get_session
 from app.main import create_app
 from app.models import Account, Category, Transaction  # noqa: F401 (register tables)
+from app.profiles.service import active_profile_id
 from app.seed import seed_all
 
 
@@ -45,6 +46,12 @@ def db_session() -> Iterator[Session]:
     finally:
         session.close()
         engine.dispose()
+
+
+@pytest.fixture
+def profile(db_session: Session) -> int:
+    """The id of the seeded, active trip profile for this test DB."""
+    return active_profile_id(db_session)
 
 
 @pytest.fixture
