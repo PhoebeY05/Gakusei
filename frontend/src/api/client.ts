@@ -28,6 +28,8 @@ export type RecurringTemplateCreate =
   components["schemas"]["RecurringTemplateCreate"];
 export type RecurringOccurrence =
   components["schemas"]["RecurringOccurrenceOut"];
+export type Dashboard = components["schemas"]["DashboardOut"];
+export type SavingsGoal = components["schemas"]["SavingsGoalOut"];
 
 export class ApiError extends Error {
   constructor(
@@ -105,6 +107,26 @@ export const api = {
 
   getSettings: () => request<AppSettings>("/settings"),
   fxBackfill: () => request<{ updated: number }>("/fx/backfill", { method: "POST" }),
+
+  getDashboard: (month?: string) =>
+    request<Dashboard>(`/dashboard${month ? `?month=${month}` : ""}`),
+  setBudget: (body: { category_id: number; month: string; amount_eur_minor: number }) =>
+    request("/budgets", { method: "POST", body: JSON.stringify(body) }),
+  copyLastMonthBudgets: (month: string) =>
+    request<{ copied: number }>(`/budgets/copy-last-month?month=${month}`, {
+      method: "POST",
+    }),
+  getEmergencyGoal: () => request<SavingsGoal>("/goals/emergency"),
+  contributeEmergency: (amount_eur_minor: number) =>
+    request<SavingsGoal>("/goals/emergency/contribute", {
+      method: "POST",
+      body: JSON.stringify({ amount_eur_minor }),
+    }),
+  setEmergencyTarget: (target_eur_minor: number) =>
+    request<SavingsGoal>("/goals/emergency/target", {
+      method: "POST",
+      body: JSON.stringify({ target_eur_minor }),
+    }),
 
   listRecurring: () => request<RecurringTemplate[]>("/recurring"),
   createRecurring: (body: RecurringTemplateCreate) =>

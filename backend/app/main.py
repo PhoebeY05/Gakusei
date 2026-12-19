@@ -15,6 +15,7 @@ from app.config import get_settings
 from app.routers import (
     accounts,
     categories,
+    dashboard,
     events,
     fx,
     health,
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(imports.router)
     app.include_router(review.router)
     app.include_router(recurring.router)
+    app.include_router(dashboard.router)
     app.include_router(events.router)
     app.include_router(settings_router.router)
     return app

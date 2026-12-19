@@ -199,6 +199,94 @@ class CategoryRuleOut(BaseModel):
     enabled: bool
 
 
+# --- Analytics / budgets / goals ---
+
+
+class CategorySpendOut(BaseModel):
+    category_id: int | None
+    category_name: str
+    color_token: str
+    spent_eur_minor: int
+    spent_sgd_minor: int
+    budget_eur_minor: int | None
+
+
+class SavingsGoalOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    category_id: int | None
+    target_eur_minor: int
+    contributed_eur_minor: int
+
+
+class MonthTotal(BaseModel):
+    spent_eur_minor: int
+    spent_sgd_minor: int
+
+
+class CountrySpend(BaseModel):
+    country: str
+    spent_eur_minor: int
+
+
+class BaseVsTrips(BaseModel):
+    base_eur_minor: int
+    trips_eur_minor: int
+    home_country: str
+
+
+class WeekSpend(BaseModel):
+    week: str
+    spent_eur_minor: int
+
+
+class MerchantSpend(BaseModel):
+    merchant: str
+    spent_eur_minor: int
+
+
+class CashVsCard(BaseModel):
+    cash_eur_minor: int
+    card_eur_minor: int
+
+
+class DashboardOut(BaseModel):
+    month: date
+    total: MonthTotal
+    by_category: list[CategorySpendOut]
+    by_country: list[CountrySpend]
+    base_vs_trips: BaseVsTrips
+    weekly_trend: list[WeekSpend]
+    top_merchants: list[MerchantSpend]
+    cash_vs_card: CashVsCard
+    emergency: SavingsGoalOut
+
+
+class BudgetSet(BaseModel):
+    category_id: int
+    month: date
+    amount_eur_minor: int = Field(..., ge=0)
+
+
+class BudgetOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    category_id: int
+    month: date
+    amount_eur_minor: int
+
+
+class GoalContribute(BaseModel):
+    amount_eur_minor: int
+
+
+class GoalTarget(BaseModel):
+    target_eur_minor: int = Field(..., ge=0)
+
+
 # --- Recurring ---
 
 

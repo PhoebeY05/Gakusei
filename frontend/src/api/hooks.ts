@@ -174,6 +174,51 @@ export function useDismissReview() {
   });
 }
 
+// --- Dashboard / budgets / goal ---
+
+export function useDashboard(month?: string) {
+  return useQuery({
+    queryKey: ["dashboard", month ?? "current"],
+    queryFn: () => api.getDashboard(month),
+  });
+}
+
+function invalidateDashboard(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({ queryKey: ["dashboard"] });
+}
+
+export function useSetBudget() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Parameters<typeof api.setBudget>[0]) => api.setBudget(body),
+    onSuccess: () => invalidateDashboard(qc),
+  });
+}
+
+export function useCopyLastMonth() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (month: string) => api.copyLastMonthBudgets(month),
+    onSuccess: () => invalidateDashboard(qc),
+  });
+}
+
+export function useContributeEmergency() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (amount: number) => api.contributeEmergency(amount),
+    onSuccess: () => invalidateDashboard(qc),
+  });
+}
+
+export function useSetEmergencyTarget() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (target: number) => api.setEmergencyTarget(target),
+    onSuccess: () => invalidateDashboard(qc),
+  });
+}
+
 // --- Recurring ---
 
 export function useRecurring() {

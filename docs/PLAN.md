@@ -425,4 +425,23 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   overdue flag, API create/match/paid/missed) (110 backend); 21 frontend. Verified live:
   "Rent EUR 850, 1st, Jan-May" -> 5 expected; a EUR 850 payment on 2 Jan matched January,
   rest expected; detector 0.
-- Task 12 next (budgets, emergency fund, analytics dashboard).
+- **Task 12 — done.** Budgets, emergency fund, analytics dashboard. budgets + savings_goals
+  tables + migration. Analytics service with consistent counting rules (only expense+refund
+  count; refunds subtract via a signed CASE; transfers/income/savings and is_excluded rows
+  excluded; EUR+SGD from cached values): month total, spending by category (+ the month's
+  budget), by country, base-vs-trips (home country vs rest), 12-week trend, top merchants,
+  cash-vs-card. Budget service: upsert per category/month, copy-last-month. Emergency fund
+  savings goal (backed by the seeded emergency category; never spending): target +
+  contributions. Endpoints: /dashboard (typed response models so TS types are concrete),
+  /budgets (+copy-last-month), /goals/emergency (get/contribute/target). Frontend: Dashboard
+  page with a month selector, count-up headline (reduced-motion aware), category budget bars
+  (Recharts, category colours) with over-budget warning, base-vs-trips bar, country donut,
+  12-week line, top merchants, cash-vs-card, emergency progress; Goals page (contribute/set
+  target). Tests: 10 analytics (counting rules/excluded/budget/base-vs-trips/country/cash-vs-
+  card/top-merchants/copy/goal/dashboard API) (120 backend); 21 frontend. Verified live:
+  imported OCBC Aug + Paris trip + food budget + emergency contribution -> dashboard shows
+  EUR 3,252.62 total, base EUR 3,227.74 / trips EUR 24.88, food 58.50/200, emergency 120/500;
+  detector 0 on dashboard + goals.
+  - Note: Vite warns Recharts pushes the bundle >500kB gzip; fine for a local app, could be
+    code-split later.
+- Task 13 next (predictions: month-end forecast + semester runway).
