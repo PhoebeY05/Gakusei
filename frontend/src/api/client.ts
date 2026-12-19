@@ -38,6 +38,10 @@ export type TripRecommendRequest =
 export type TripRecommendOut = components["schemas"]["TripRecommendOut"];
 export type RecommendLine = components["schemas"]["RecommendLineOut"];
 export type Destination = components["schemas"]["DestinationOut"];
+export type ReportPreview = components["schemas"]["ReportPreviewOut"];
+export type ReportRequest = components["schemas"]["ReportRequest"];
+export type ReportScope = NonNullable<ReportRequest["scope"]>;
+export type ReportTripCard = components["schemas"]["ReportTripCardOut"];
 
 export class ApiError extends Error {
   constructor(
@@ -66,6 +70,56 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Pull a filename out of a Content-Disposition header, if present. */
+function filenameFromDisposition(
+  header: string | null,
+  fallback: string,
+): string {
+  if (!header) return fallback;
+  const match = /filename="?([^"]+)"?/i.exec(header);
+  return match?.[1] ?? fallback;
+}
+
+/**
+ * POST JSON and download the binary response as a file. Mirrors the
+ * raw-fetch pattern in `uploadImport` since the body is non-JSON (a blob),
+ * and triggers a browser download via a temporary object-URL anchor.
+ */
+async function downloadBlob(
+  path: string,
+  body: unknown,
+  fallbackName: string,
+): Promise<void> {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const err = await res.json();
+      detail = typeof err?.detail === "string" ? err.detail : detail;
+    } catch {
+      // response had no JSON body
+    }
+    throw new ApiError(res.status, detail);
+  }
+  const filename = filenameFromDisposition(
+    res.headers.get("Content-Disposition"),
+    fallbackName,
+  );
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
 }
 
 export const api = {
@@ -173,6 +227,24 @@ export const api = {
     }),
   dismissReview: (id: number) =>
     request<Transaction>(`/review/${id}/dismiss`, { method: "POST" }),
+
+  getReportPreview: (params: {
+    scope?: ReportScope;
+    start?: string | null;
+    end?: string | null;
+    trip_id?: number | null;
+  }) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params ?? {})) {
+      if (v !== undefined && v !== null) qs.set(k, String(v));
+    }
+    const suffix = qs.toString() ? `?${qs}` : "";
+    return request<ReportPreview>(`/report/preview${suffix}`);
+  },
+  downloadReportZip: (body: ReportRequest) =>
+    downloadBlob("/report/zip", body, "journey-report.zip"),
+  downloadReportPdf: (body: ReportRequest) =>
+    downloadBlob("/report/pdf", body, "journey-report.pdf"),
 
   listImports: () => request<ImportFileRecord[]>("/imports"),
   uploadImport: async (file: File): Promise<ImportResult> => {

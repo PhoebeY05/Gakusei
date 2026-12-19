@@ -488,4 +488,45 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   nights = €492.41 resolving to World Bank (UK fallback), Lisbon 3 nights = €289.32 resolving
   to Eurostat per-category, offline-fallback path serving entirely from the bundled snapshot
   with network off; detector 0 on /trip-planner.
-- Task 15 next (journey report export: keepsake summary that survives a DB wipe).
+- **Task 15 — done.** Journey report export: a keepsake PDF plus CSV/JSON backups that
+  survive a DB wipe. Backend (`app/report/`): a read-only report service that REUSES
+  `app/analytics/service.py` so every total reconciles with the dashboard — `assemble()`
+  runs the existing analytics helpers (month_total, spending_by_category/country,
+  base_vs_trips, cash_vs_card, top_merchants) over a resolved window and per non-base
+  LocationPeriod for per-trip cards; income/transfers use the same signed pattern
+  (transfers reported as excluded, not counted), refunds netted. Chosen renderer:
+  reportlab platypus (`SimpleDocTemplate`, A4) with reportlab VECTOR graphics charts
+  (`VerticalBarChart` by category, `Pie` by country, `HorizontalLineChart` monthly spend)
+  embedded as `Drawing`s, and bundled Vera TTFs (`reportlab/fonts/Vera*.ttf`) embedded via
+  `pdfmetrics` — deterministic (visible generated-on text derived from data, fixed PDF
+  title/author, no wall-clock in metadata) and makes NO network calls at render time; the
+  raster backend `renderPM` (needs rlPyCairo, not installed) is avoided by staying vector.
+  reportlab moved from the dev `[dependency-groups]` to runtime `[project]` dependencies
+  (>=4.2, `uv.lock` updated) — trade-off: a heavier default install, accepted because PDF
+  export is now a shipped runtime feature rather than a test-only fixture dependency.
+  Endpoints: typed GET `/report/preview` (`ReportPreviewOut`), POST `/report/zip` and
+  `/report/pdf` returning binary attachments with a `journey-report-<slug>-<date>` filename;
+  the zip bundles exactly `report.pdf` + `transactions.csv` + `report.json`. NO migration
+  was added — the feature reads existing tables only and writes nothing. Frontend: a
+  dropdown-first Export/Report Card on the Settings page (`features/report/report-export.tsx`)
+  — a scope Select (Whole trip default / Date range / Single trip), a trip Select revealed
+  for single-trip scope (non-base locations), date pickers for a range, a live scope summary
+  (date span, transaction count, dual EUR+SGD total that reconciles with the dashboard) via
+  `useReportPreview`, primary ".zip" + secondary "PDF only" download buttons wired to
+  `useDownloadReport` (raw-fetch blob download via an object-URL anchor using the
+  Content-Disposition filename, mirroring `uploadImport`), a "snapshot — safe to prune"
+  note, and loading/empty/error states; status text reuses the darker-oklch WCAG-AA
+  danger/warning foregrounds. The typed TS client (`src/api/schema.ts`, gitignored) was
+  regenerated against the live backend so report models are concrete types. Tests: 150
+  backend (139 existing + 11 in `tests/test_report.py`: reconciliation, empty-range,
+  single-trip scope, valid `%PDF`/charts/sections, zip contents, endpoint content-type, no
+  mutation), 26 frontend (23 existing + 3 in `report-export.test.tsx`: three scope options,
+  single-trip reveals the trip selector, download enabled once a preview loads). Verified
+  live on a fresh DB (revolut + consolidated statements imported, a Paris trip added):
+  whole-trip report downloaded from Settings as `journey-report-ie-2026-12-19.zip`
+  containing report.pdf + transactions.csv + report.json; the PDF is a valid non-empty
+  5-page file with embedded Vera fonts and the expected sections (Totals, Spending by
+  category bar chart, Spending by country pie, Trips, Monthly spend); report total
+  €3,285.86 / S$4,788.31 reconciled exactly with the live dashboard preview; no data
+  mutated (tx/location counts unchanged, no backups written); detector 0 on /settings.
+- Task 16 next (design revamp: cohesive visual pass across all pages before final hardening).

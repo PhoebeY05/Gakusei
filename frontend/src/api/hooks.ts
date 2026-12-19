@@ -6,9 +6,10 @@ import {
 
 import {
     api,
+    type ReportRequest,
     type TransactionCreate,
     type TransactionKind,
-    type TransactionUpdate,
+    type TransactionUpdate
 } from "@/api/client";
 
 export const queryKeys = {
@@ -284,6 +285,29 @@ export function useOccurrenceAction() {
     mutationFn: ({ id, action }: { id: number; action: "paid" | "missed" }) =>
       action === "paid" ? api.occurrencePaid(id) : api.occurrenceMissed(id),
     onSuccess: () => invalidateRecurring(qc),
+  });
+}
+
+// --- Report ---
+
+type ReportScopeParams = {
+  scope?: ReportRequest["scope"];
+  start?: string | null;
+  end?: string | null;
+  trip_id?: number | null;
+};
+
+export function useReportPreview(scope: ReportScopeParams) {
+  return useQuery({
+    queryKey: ["report", "preview", scope],
+    queryFn: () => api.getReportPreview(scope),
+  });
+}
+
+export function useDownloadReport() {
+  return useMutation({
+    mutationFn: ({ format, body }: { format: "zip" | "pdf"; body: ReportRequest }) =>
+      format === "pdf" ? api.downloadReportPdf(body) : api.downloadReportZip(body),
   });
 }
 

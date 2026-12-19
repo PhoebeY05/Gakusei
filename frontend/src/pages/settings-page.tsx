@@ -2,12 +2,13 @@ import { FolderOpen } from "lucide-react";
 
 import { useSettings } from "@/api/hooks";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
 } from "@/components/ui/card";
+import { ReportExport } from "@/features/report/report-export";
 import { countryName } from "@/lib/geo";
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -72,6 +73,8 @@ export function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <ReportExport />
     </div>
   );
 }
