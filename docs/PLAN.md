@@ -140,12 +140,43 @@ Import pipeline: new file -> SHA-256 dedupe check -> detect bank/format by finge
 - Tests: index normalisation, UK fallback path, blending weight, range narrows as history grows.
 - Demo: plan "London, 3 days" (World Bank fallback) vs "Lisbon, 3 days" (Eurostat per category); compare breakdowns.
 
-**Task 15: Hardening, polish and end-to-end verification**
-- Impeccable `audit` + `polish` on every page. Empty/loading/error states; shortcut help (`?`). Accessibility (contrast, focus, labels) and mobile breakpoints. Verify daily backups + restore. Data export to CSV and JSON. README (setup, folder workflow, adding a new parser).
-- Tests: Playwright E2E: drop files -> review -> dashboard -> quick-add cash -> create trip -> plan trip.
-- Demo: fresh clone -> `make dev` -> drop all samples -> reconciled dashboard with zero Impeccable detector findings.
+**Task 15: Journey report export (keepsake summary that survives a DB wipe)**
+Goal: export a self-contained, human-readable report of the whole trip so the key points
+are preserved even after the database is cleared for storage reasons. This is distinct
+from the raw CSV/JSON export in Task 17 (that is a re-importable data dump): this report
+is a readable narrative + summary meant to be kept and read on its own, needing no app.
 
-**Task 16: Design revamp (runs last, after all features ship)**
+- **Formats:** an HTML report (single self-contained file: inline CSS, embedded chart
+  images/SVG, no external requests so it renders forever offline) and a print-to-PDF path
+  from it. Ship the raw CSV/JSON dump alongside as the machine-readable backup. Bundle all
+  of it as a single timestamped download (e.g. `journey-report-<trip-name>-<date>.zip`).
+- **Scope selector:** whole trip by default; optionally a date range or a single trip, so
+  a partial report can be taken before pruning old data.
+- **Report contents (all in display + home currency, computed, not just dumped):**
+  - Trip profile header: base country, trip dates, currencies, generated-on timestamp.
+  - Totals: total spent, by category, base-country vs trips split, by country, cash vs card,
+    income, transfers (noted as excluded from spending), savings/emergency-fund progress.
+  - Per-trip cards: each trip's dates, destination, days, total and per-category spend.
+  - Timeline/highlights: monthly spend, biggest single expenses, top merchants, busiest
+    spending days, most/least expensive trip.
+  - Budget vs actual per month and forecast-vs-final where history exists.
+  - Key charts rendered as static images so they survive with no live data.
+  - A short "data coverage" note: date span covered, transaction count, any still-unreviewed
+    items, so a future reader knows what the numbers rest on.
+- **Explicitly a read-only snapshot:** generating a report never changes or deletes data;
+  clearing the DB is a separate, deliberate action. Optionally offer a "report generated,
+  safe to prune" confirmation but never auto-delete.
+- Backend: a report service that assembles the aggregates (reusing dashboard/analytics
+  queries) + an endpoint streaming the zip. Frontend: an Export/Report section in Settings
+  with scope controls and a download button; dropdown-first for any constrained field.
+- Tests: aggregate correctness (totals reconcile with the dashboard; transfers excluded,
+  refunds netted), empty-range and single-trip cases, the HTML opens standalone with no
+  network, zip contains HTML + CSV + JSON + chart assets.
+- Demo: generate a full-trip report; open the HTML offline and see totals, per-trip
+  breakdowns, highlights and charts; confirm the data still reconciles with the live
+  dashboard before any pruning.
+
+**Task 16: Design revamp (after all features ship, before final hardening)**
 Goal: give the app a distinctive, considered visual identity so it no longer reads as
 a generic shadcn/Tailwind default. Scope is purely presentational — no behaviour, data,
 or API changes, and every existing test must still pass. Work goes through the Impeccable
@@ -178,6 +209,11 @@ skill (`audit` -> redesign -> `polish`) and the dropdown-first and motion rules 
   zero detector findings on every page in light and dark.
 - Demo: before/after of the dashboard and one dense page (transactions or review) showing
   the new identity, smooth route transitions, and animated chart/number reveals.
+
+**Task 17: Hardening, polish and end-to-end verification (runs last)**
+- Impeccable `audit` + `polish` on every page. Empty/loading/error states; shortcut help (`?`). Accessibility (contrast, focus, labels) and mobile breakpoints. Verify daily backups + restore. Data export to CSV and JSON. README (setup, folder workflow, adding a new parser).
+- Tests: Playwright E2E: drop files -> review -> dashboard -> quick-add cash -> create trip -> plan trip -> generate a journey report (download the zip, assert it contains the standalone HTML + CSV + JSON + chart assets and that the HTML opens with no network).
+- Demo: fresh clone -> `make dev` -> drop all samples -> reconciled dashboard with zero Impeccable detector findings -> export a journey report and open its HTML offline.
 
 ## Cash-text importer (added by user request)
 A line-based plain-text format for recording cash expenses by dropping a file in
@@ -354,4 +390,22 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   top-ups, 1 GrabPay, ATM withdrawal + auto Cash(SGD) deposit linked by group); top-ups with
   no imported counter-leg flagged for review; detector 0.
   - Note: Revolut *NNNN card-suffix mapping for top-ups is deferred to Task 10 (Revolut parsers).
-- Task 10 next (Revolut parsers: PDF formats + CSV).
+- **Task 10 — done.** Revolut parsers (both PDF formats + CSV). User added a real EUR/GBP
+  multi-transaction sample (samples/revolut.pdf, 3 pages, 36 txns) which drove a rewrite.
+  Account-statement parser: coordinate-based (Money out ~378 / Money in ~455 / Balance ~556
+  right edges, nearest-column within 40pt), amount DIRECTION from running-balance delta carried
+  across pages (authoritative), multi-line To:/From: sub-lines, country hint from "(GB)",
+  card suffix captured; stops at the "Reverted"/"Pending" section so reversals don't hit the
+  balance. Consolidated "Custom Statement" parser: per-currency "Personal Account (CCY)"
+  sections, signed Money in/out column, Category hint. CSV parser: header-validated
+  (Completed Date/Description/Amount/Currency required), skips non-COMPLETED, fee folded.
+  Currency from "<CCY> Statement"/symbol. Dedupe hint normalises From: sub-line AND includes
+  the running balance (so same-day same-amount txns stay distinct) and is parser-source-
+  agnostic -> cross-format dedupe (account vs consolidated vs CSV import once; whichever lands
+  first wins, so CSV-before-PDF registry order gives CSV priority). Currency exchanges flagged
+  transfer by Task 9 keywords. Synthetic reportlab fixtures. Tests: 7 Revolut (direction/
+  reconcile/EUR country/consolidated/cross-format dedupe/CSV/real sample 36 rows reconciles)
+  (98 backend). Verified live: revolut.pdf -> Revolut (GBP) account, 36 txns, GBP·EUR·SGD
+  triple currency, same-day duplicates preserved, "Exchanged to BONK" = transfer; detector 0.
+  Also made the import dedupe key parser-source-agnostic (account + row hint).
+- Task 11 next (recurring expenses).

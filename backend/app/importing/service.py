@@ -191,11 +191,18 @@ class ImportService:
         return account
 
     def _dedupe_key(self, account: Account, source: str, row: ParsedRow) -> str:
-        hint = row.dedupe_hint or (
-            f"{row.occurred_on.isoformat()}|{row.amount_minor}|"
-            f"{(row.description or '')[:40]}"
+        # Keyed on account + row hint, NOT the parser source, so the same
+        # transaction dedupes across a bank's formats (e.g. a Revolut txn that
+        # appears in both the account statement and the consolidated export, or
+        # in both CSV and PDF). A parser's dedupe_hint is expected to be stable
+        # across that bank's formats; the fallback embeds the source for parsers
+        # without a hint so unrelated banks never collide.
+        if row.dedupe_hint:
+            return f"{account.id}|{row.dedupe_hint}"
+        return (
+            f"{account.id}|{source}|{row.occurred_on.isoformat()}|"
+            f"{row.amount_minor}|{(row.description or '')[:40]}"
         )
-        return f"{account.id}|{source}|{hint}"
 
     def _import_row(
         self,
