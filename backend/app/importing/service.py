@@ -38,6 +38,7 @@ from app.models.account import Account
 from app.models.base import AccountKind, TimePrecision, TransactionKind
 from app.models.import_file import ImportFile, ImportStatus
 from app.models.transaction import Transaction
+from app.transfers.service import book_atm_cash, classify_kind, is_atm_withdrawal, match_transfers
 
 
 @dataclass
@@ -133,6 +134,9 @@ class ImportService:
             ImportStatus.partial if skipped else ImportStatus.imported
         )
         self.session.commit()
+        # Link transfer legs across all accounts now that this file's rows exist
+        # (the other leg may have been imported from an earlier file).
+        match_transfers(self.session)
         return self._result(record)
 
     # --- Stages ---
@@ -240,6 +244,17 @@ class ImportService:
             allow_network=get_settings().fx_allow_network,
         )
         apply_assignment(tx, assign_country(self.session, tx))
+
+        # Detect own-account movements (top-ups, exchanges, ATM) and keep them
+        # out of spending. Direction comes from the parsed row's sign.
+        transfer_kind = classify_kind(tx)
+        if transfer_kind is not None:
+            tx.kind = transfer_kind
+            tx.transfer_direction = "out" if row.amount_minor < 0 else "in"
+            if is_atm_withdrawal(tx):
+                book_atm_cash(self.session, tx)
+            return "imported"
+
         # A user-named category (cash files) wins; otherwise fall back to rules.
         if tx.kind in (TransactionKind.expense, TransactionKind.refund):
             hinted = resolve_category_hint(self.session, row.category_hint_text)

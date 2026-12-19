@@ -108,6 +108,9 @@ class Transaction(TimestampMixin, Base):
     # --- Grouping / linkage ---
     # Shared id across the two sides of an own-account transfer (Task 9).
     transfer_group_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # For transfers, which way the money moved: "out" or "in". Null for non-
+    # transfers. amount_minor stays unsigned; this carries the direction.
+    transfer_direction: Mapped[str | None] = mapped_column(String(3), nullable=True)
     # Import provenance (Task 5). Null for manual entries.
     import_file_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Stable key for deduplicating imported rows (Task 5).

@@ -155,11 +155,21 @@ export function TransactionsTable() {
                     {tx.occurred_on}
                   </td>
                   <td className="px-4 py-2.5">
-                    {tx.merchant ?? (
-                      <span className="text-muted-foreground">
-                        {tx.raw_description ?? "—"}
-                      </span>
-                    )}
+                    <span className="flex items-center gap-2">
+                      {tx.merchant ?? (
+                        <span className="text-muted-foreground">
+                          {tx.raw_description ?? "—"}
+                        </span>
+                      )}
+                      {tx.kind === "transfer" && (
+                        <span
+                          className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+                          title="Transfer between your own accounts — excluded from spending"
+                        >
+                          transfer
+                        </span>
+                      )}
+                    </span>
                   </td>
                   <td className="px-4 py-2.5 text-muted-foreground">
                     {accountName.get(tx.account_id) ?? tx.account_id}
@@ -178,25 +188,29 @@ export function TransactionsTable() {
                     </span>
                   </td>
                   <td className="px-4 py-2.5">
-                    <Select
-                      aria-label="Category"
-                      className="h-8 w-44"
-                      options={[
-                        { value: "", label: "Uncategorised" },
-                        ...categoryOptions,
-                      ]}
-                      value={tx.category_id ? String(tx.category_id) : ""}
-                      onChange={(e) =>
-                        update.mutate({
-                          id: tx.id,
-                          body: {
-                            category_id: e.target.value
-                              ? Number(e.target.value)
-                              : null,
-                          },
-                        })
-                      }
-                    />
+                    {tx.kind === "transfer" ? (
+                      <span className="text-sm text-muted-foreground">—</span>
+                    ) : (
+                      <Select
+                        aria-label="Category"
+                        className="h-8 w-44"
+                        options={[
+                          { value: "", label: "Uncategorised" },
+                          ...categoryOptions,
+                        ]}
+                        value={tx.category_id ? String(tx.category_id) : ""}
+                        onChange={(e) =>
+                          update.mutate({
+                            id: tx.id,
+                            body: {
+                              category_id: e.target.value
+                                ? Number(e.target.value)
+                                : null,
+                            },
+                          })
+                        }
+                      />
+                    )}
                   </td>
                   <td className="px-4 py-2.5">
                     {editingAmount === tx.id ? (

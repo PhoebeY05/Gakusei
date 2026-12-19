@@ -145,6 +145,40 @@ Import pipeline: new file -> SHA-256 dedupe check -> detect bank/format by finge
 - Tests: Playwright E2E: drop files -> review -> dashboard -> quick-add cash -> create trip -> plan trip.
 - Demo: fresh clone -> `make dev` -> drop all samples -> reconciled dashboard with zero Impeccable detector findings.
 
+**Task 16: Design revamp (runs last, after all features ship)**
+Goal: give the app a distinctive, considered visual identity so it no longer reads as
+a generic shadcn/Tailwind default. Scope is purely presentational — no behaviour, data,
+or API changes, and every existing test must still pass. Work goes through the Impeccable
+skill (`audit` -> redesign -> `polish`) and the dropdown-first and motion rules in
+`DESIGN.md` still hold; this task updates those rules rather than breaking them.
+
+- **Define the identity first.** Before touching components, refresh `DESIGN.md` with a
+  concrete direction: a signature colour story (beyond default slate/zinc), a type pairing
+  with real scale and weight contrast, deliberate spacing/density, an elevation/surface
+  system (borders, shadows, subtle gradients or texture), iconography, and a short set of
+  motion principles. Capture it as design tokens so it applies app-wide, not per page.
+- **Reference inspiration (browse for patterns and polish, don't copy):**
+  - https://supahero.io/ — hero/section composition and landing-grade polish.
+  - https://designspells.com/?utm_source=tldrdev — small interaction and microcopy "spells" that make UIs feel crafted.
+  - https://threeui.com/browse?sort=recent — component styling and layout ideas.
+  - https://21st.dev — community React/Tailwind/shadcn components to adapt (not paste wholesale).
+  - https://animejs.com/ — animation technique reference (anime.js) for considered motion.
+  - https://transitions.dev/ — page/element transition patterns.
+- **Motion:** keep it purposeful and sparse — count-ups, page/route transitions, chart
+  reveals, and subtle hover/press feedback. Respect `prefers-reduced-motion`. React Bits
+  stays the default source; introduce anime.js or a transition library only where it
+  clearly beats what's already there, and record the choice in `DESIGN.md`.
+- **Apply consistently** across the shell (sidebar, header, theme toggle), dashboard cards
+  and charts, the transactions table, review inbox, trips, recurring, runway, trip planner,
+  settings, and all forms/empty/loading/error states — in both light and dark.
+- **Guardrails:** accessibility must not regress (WCAG AA contrast, visible focus, labels);
+  responsive/mobile breakpoints preserved; no new heavy dependencies without noting the
+  trade-off; charts stay legible.
+- Tests: existing unit/RTL/E2E suites still green; Impeccable `audit` + `polish` report
+  zero detector findings on every page in light and dark.
+- Demo: before/after of the dashboard and one dense page (transactions or review) showing
+  the new identity, smooth route transitions, and animated chart/number reveals.
+
 ## Cash-text importer (added by user request)
 A line-based plain-text format for recording cash expenses by dropping a file in
 the watched folder, so cash can be captured from a phone note without opening the
@@ -306,4 +340,18 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   Verified live: both months imported (235 txns), dual-currency, clean merchants; detector 0.
   Fixed a reg-number merchant leak by dropping non-upright words. Note: COLL YOU TECHNOLOGI
   top-up currently shows as an expense; Task 9 detects it as a transfer.
-- Task 9 next (transfers between own accounts + cash wallet).
+- **Task 9 — done.** Transfers between own accounts + cash wallet. Added
+  transfer_direction ('out'/'in') column + migration (amount_minor stays unsigned). Transfer
+  service: keyword classify_kind (COLL YOU TECHNOLOGI, GRABPAY TOPUP, Apple Pay top-up,
+  Revolut, currency exchange, ATM withdrawal) -> kind=transfer; book_atm_cash creates the
+  matching Cash (<ccy>) deposit sharing a transfer_group_id; match_transfers links unpaired
+  out/in legs across accounts by amount (exact, or EUR value within 3% cross-currency) and a
+  +/-3 day window, flags unpaired legs unmatched_transfer. Wired into the import pipeline
+  (classify at import, book ATM cash, skip categorisation for transfers; match_transfers after
+  each file). Frontend: transactions table shows a 'transfer' badge and '-' category for
+  transfers. Tests: 6 (classify/ATM-cash/same+cross-currency match/unmatched flag/real OCBC
+  top-up) (91 backend); 21 frontend. Verified live: both OCBC months -> 5 transfers (2 YouTrip
+  top-ups, 1 GrabPay, ATM withdrawal + auto Cash(SGD) deposit linked by group); top-ups with
+  no imported counter-leg flagged for review; detector 0.
+  - Note: Revolut *NNNN card-suffix mapping for top-ups is deferred to Task 10 (Revolut parsers).
+- Task 10 next (Revolut parsers: PDF formats + CSV).
