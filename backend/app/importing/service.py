@@ -1,0 +1,243 @@
+"""Import pipeline: file -> parser -> transactions, with dedupe and enrichment.
+
+Stages (see docs/PLAN.md):
+  1. SHA-256 file dedupe (skip files already imported).
+  2. Detect which parser recognises the file.
+  3. Parse to a ParsedStatement; reconcile against statement balances.
+  4. Find/create the account.
+  5. For each row: transaction-level dedupe, build the Transaction, FX-enrich,
+     assign country.
+  6. Atomic commit; record an ImportFile summary row.
+
+A reconciliation failure fails the whole file (nothing is imported) so wrong
+numbers never enter the ledger. A single malformed row is skipped and reported,
+not fatal.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.fx.enrich import enrich_transaction
+from app.importing.base import (
+    ParsedRow,
+    ParsedStatement,
+    ParseError,
+    ReconciliationError,
+    StatementParser,
+)
+from app.location.service import apply_assignment, assign_country
+from app.models.account import Account
+from app.models.base import AccountKind, TimePrecision, TransactionKind
+from app.models.import_file import ImportFile, ImportStatus
+from app.models.transaction import Transaction
+
+
+@dataclass
+class ImportResult:
+    status: ImportStatus
+    source: str | None
+    rows_total: int
+    rows_imported: int
+    rows_duplicate: int
+    rows_skipped: int
+    message: str | None
+    warnings: list[str]
+    import_file_id: int | None
+
+
+class ImportService:
+    def __init__(self, session: Session, parsers: list[StatementParser]):
+        self.session = session
+        self.parsers = parsers
+
+    def import_bytes(self, filename: str, data: bytes) -> ImportResult:
+        sha = hashlib.sha256(data).hexdigest()
+
+        existing = self.session.scalar(
+            select(ImportFile).where(ImportFile.sha256 == sha)
+        )
+        if existing is not None:
+            return ImportResult(
+                status=ImportStatus.duplicate,
+                source=existing.source,
+                rows_total=existing.rows_total,
+                rows_imported=0,
+                rows_duplicate=existing.rows_imported,
+                rows_skipped=0,
+                message="File already imported",
+                warnings=[],
+                import_file_id=existing.id,
+            )
+
+        parser = self._detect(filename, data)
+        record = ImportFile(filename=filename, sha256=sha)
+        self.session.add(record)
+
+        if parser is None:
+            record.status = ImportStatus.failed
+            record.message = "No parser recognised this file"
+            self.session.commit()
+            return self._result(record)
+
+        record.source = parser.source_id
+
+        try:
+            statement = parser.parse(filename, data)
+            parser.reconcile(statement)
+        except ReconciliationError as exc:
+            record.status = ImportStatus.failed
+            record.message = f"Reconciliation failed: {exc}"
+            self.session.commit()
+            return self._result(record)
+        except ParseError as exc:
+            record.status = ImportStatus.failed
+            record.message = f"Parse failed: {exc}"
+            self.session.commit()
+            return self._result(record)
+
+        account = self._ensure_account(statement)
+        self.session.flush()
+
+        imported = duplicate = skipped = 0
+        warnings = list(statement.warnings)
+
+        for row in statement.rows:
+            try:
+                outcome = self._import_row(account, parser.source_id, record, row)
+            except Exception as exc:  # noqa: BLE001 - one bad row must not fail the file
+                skipped += 1
+                warnings.append(f"Skipped a row: {exc}")
+                continue
+            if outcome == "duplicate":
+                duplicate += 1
+            else:
+                imported += 1
+            warnings.extend(row.warnings)
+
+        record.rows_total = len(statement.rows)
+        record.rows_imported = imported
+        record.rows_duplicate = duplicate
+        record.rows_skipped = skipped
+        record.warnings = warnings
+        record.imported_at = datetime.now(UTC)
+        record.status = (
+            ImportStatus.partial if skipped else ImportStatus.imported
+        )
+        self.session.commit()
+        return self._result(record)
+
+    # --- Stages ---
+
+    def _detect(self, filename: str, data: bytes) -> StatementParser | None:
+        for parser in self.parsers:
+            try:
+                if parser.detect(filename, data):
+                    return parser
+            except Exception:  # noqa: BLE001 - a picky parser must not block others
+                continue
+        return None
+
+    def _ensure_account(self, statement: ParsedStatement) -> Account:
+        account = self.session.scalar(
+            select(Account).where(
+                Account.bank == statement.bank,
+                Account.currency == statement.account_currency,
+                Account.name == statement.account_name,
+            )
+        )
+        if account is None:
+            account = Account(
+                name=statement.account_name,
+                kind=AccountKind.bank,
+                bank=statement.bank,
+                currency=statement.account_currency,
+            )
+            self.session.add(account)
+            self.session.flush()
+        return account
+
+    def _dedupe_key(self, account: Account, source: str, row: ParsedRow) -> str:
+        hint = row.dedupe_hint or (
+            f"{row.occurred_on.isoformat()}|{row.amount_minor}|"
+            f"{(row.description or '')[:40]}"
+        )
+        return f"{account.id}|{source}|{hint}"
+
+    def _import_row(
+        self,
+        account: Account,
+        source: str,
+        record: ImportFile,
+        row: ParsedRow,
+    ) -> str:
+        dedupe_key = self._dedupe_key(account, source, row)
+        existing = self.session.scalar(
+            select(Transaction).where(Transaction.dedupe_key == dedupe_key)
+        )
+        if existing is not None:
+            return "duplicate"
+
+        kind = self._infer_kind(row)
+        tx = Transaction(
+            account_id=account.id,
+            kind=kind,
+            amount_minor=abs(row.amount_minor),
+            currency=row.currency,
+            occurred_on=row.occurred_on,
+            occurred_at_utc=row.occurred_at_utc,
+            source_timezone=row.source_timezone,
+            time_precision=(
+                TimePrecision.datetime
+                if row.occurred_at_utc is not None
+                else TimePrecision.date
+            ),
+            posted_on=row.posted_on,
+            merchant=row.merchant,
+            raw_description=row.description,
+            statement_country=row.statement_country,
+            dedupe_key=dedupe_key,
+            import_file_id=record.id,
+            is_manual=False,
+            review_reasons=[],
+        )
+        self.session.add(tx)
+        self.session.flush()
+
+        enrich_transaction(
+            self.session,
+            tx,
+            statement_rate_to_eur=row.statement_rate_to_eur,
+            allow_network=get_settings().fx_allow_network,
+        )
+        apply_assignment(tx, assign_country(self.session, tx))
+        return "imported"
+
+    def _infer_kind(self, row: ParsedRow) -> TransactionKind:
+        if row.kind_hint is not None:
+            return row.kind_hint
+        # Positive = money in -> income; negative = money out -> expense.
+        return (
+            TransactionKind.income
+            if row.amount_minor > 0
+            else TransactionKind.expense
+        )
+
+    def _result(self, record: ImportFile) -> ImportResult:
+        return ImportResult(
+            status=record.status,
+            source=record.source,
+            rows_total=record.rows_total,
+            rows_imported=record.rows_imported,
+            rows_duplicate=record.rows_duplicate,
+            rows_skipped=record.rows_skipped,
+            message=record.message,
+            warnings=record.warnings,
+            import_file_id=record.id,
+        )

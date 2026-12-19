@@ -238,4 +238,21 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   assignment (timestamp/date-only/border/DST/override) + 5 trips API (backend 44 total);
   4 trip-dialog (frontend 17 total). Verified live: Paris 14 Feb 10:00–16 Feb 20:00 ->
   15 Feb=FR, 16 Feb 21:00=IE, 14 Feb=IE+ambiguous flag; detector 0 findings on both pages.
-- Task 5 next (import pipeline + YouTrip parser).
+- **Task 5 — done.** Import pipeline + YouTrip parser. `import_files` table (SHA-256 file
+  dedupe, status, counts, warnings) + migration. Parser interface (ParsedStatement/ParsedRow,
+  detect/parse/reconcile). ImportService pipeline: file dedupe -> detect -> parse -> reconcile
+  (failure imports nothing) -> ensure account -> per-row transaction dedupe (account|source|
+  hint) -> build tx -> FX enrich (statement rate wins) -> country assign; one bad row skipped,
+  not fatal; atomic commit + summary. Upload endpoint (multipart) + Imports list. YouTrip PDF
+  parser via pdfplumber word coordinates: currency/period/opening/closing from header, column
+  x-bands from "Out/In/Balance" headers, transactions clustered by nearest date anchor (lines
+  straddle the date), SGT time parsed to UTC, truncated CITY,COUNTRY resolved by prefix.
+  Validated against the REAL sample (1 txn, reconciles 4194->3251). Synthetic reportlab
+  fixtures for committed tests. Enrich fix: same-currency reporting value always set exact
+  even when the cross-currency leg is offline. Frontend: Imports page (drag-drop upload,
+  result summary, history with status badges). Tests: 5 parser + 7 import service (55 backend);
+  frontend typecheck/build (17 tests). Verified live: uploaded real YouTrip PDF -> SHOPEE SG MP
+  SGD 9.43 -> EUR 6.55 (ECB), country IE + statement_country SG + statement_country_mismatch
+  flag (no SG trip defined), re-upload = duplicate. Detector flagged a low-contrast success
+  badge; fixed to WCAG AA, re-scan 0 findings.
+- Task 6 next (categorisation + review inbox).

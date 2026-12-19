@@ -18,6 +18,8 @@ export type LocationPeriodCreate =
   components["schemas"]["LocationPeriodCreate"];
 export type LocationPeriodUpdate =
   components["schemas"]["LocationPeriodUpdate"];
+export type ImportResult = components["schemas"]["ImportResultOut"];
+export type ImportFileRecord = components["schemas"]["ImportFileOut"];
 
 export class ApiError extends Error {
   constructor(
@@ -92,4 +94,23 @@ export const api = {
     }),
   deleteLocation: (id: number) =>
     request<void>(`/locations/${id}`, { method: "DELETE" }),
+
+  listImports: () => request<ImportFileRecord[]>("/imports"),
+  uploadImport: async (file: File): Promise<ImportResult> => {
+    const form = new FormData();
+    form.append("file", file);
+    // No Content-Type header: the browser sets the multipart boundary.
+    const res = await fetch(`${BASE}/imports`, { method: "POST", body: form });
+    if (!res.ok) {
+      let detail = res.statusText;
+      try {
+        const body = await res.json();
+        detail = typeof body?.detail === "string" ? body.detail : detail;
+      } catch {
+        // no JSON body
+      }
+      throw new ApiError(res.status, detail);
+    }
+    return (await res.json()) as ImportResult;
+  },
 };

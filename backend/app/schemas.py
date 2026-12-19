@@ -171,3 +171,35 @@ class TransactionOut(BaseModel):
 class TransactionList(BaseModel):
     items: list[TransactionOut]
     total: int
+
+
+# --- Imports ---
+
+
+class ImportResultOut(BaseModel):
+    status: str
+    source: str | None
+    rows_total: int
+    rows_imported: int
+    rows_duplicate: int
+    rows_skipped: int
+    message: str | None
+    warnings: list[str]
+    import_file_id: int | None
+
+
+class ImportFileOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    filename: str
+    source: str | None
+    status: str
+    imported_at: datetime | None
+    rows_total: int
+    rows_imported: int
+    rows_duplicate: int
+    rows_skipped: int
+    message: str | None
+    warnings: list[str]
+    created_at: datetime

@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
+import { ImportsPage } from "@/pages/imports-page";
 import { TransactionsPage } from "@/pages/transactions-page";
 import { TripsPage } from "@/pages/trips-page";
 
@@ -16,6 +17,7 @@ import { TripsPage } from "@/pages/trips-page";
 const REAL_PAGES: Record<string, () => ReactNode> = {
   "/transactions": () => <TransactionsPage />,
   "/trips": () => <TripsPage />,
+  "/imports": () => <ImportsPage />,
 };
 
 const rootRoute = createRootRoute({

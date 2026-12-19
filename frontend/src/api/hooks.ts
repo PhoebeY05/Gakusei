@@ -121,3 +121,21 @@ export function useDeleteLocation() {
     onSuccess: () => invalidateLocations(qc),
   });
 }
+
+// --- Imports ---
+
+export function useImports() {
+  return useQuery({ queryKey: ["imports"], queryFn: api.listImports });
+}
+
+export function useUploadImport() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => api.uploadImport(file),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["imports"] });
+      invalidateTx(qc);
+      qc.invalidateQueries({ queryKey: ["accounts"] });
+    },
+  });
+}
