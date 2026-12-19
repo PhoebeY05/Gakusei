@@ -209,4 +209,18 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   - Gotcha fixed: orphaned uvicorn workers on port 8787 served a stale DB during the demo;
     killed stray port listeners and reset the dev DB. Non-reload uvicorn spawns a parent+child,
     so both must be killed.
-- Task 3 next (FX service + dual-currency display).
+- **Task 3 — done.** FX service + dual-currency display. Frankfurter v2 ECB client
+  (array response shape `[{date,base,quote,rate}]`, `quotes=`/`date=` params, API resolves
+  weekends to prior business day and reports the used date). `fx_rates` cache table +
+  migration. FxService resolves a pair by priority: exact cache -> cached-for-requested-date
+  -> network fetch (caches resolved date + requested date) -> latest cached at/before
+  (flagged `cached`); identity for same currency; cross-currency composes through EUR.
+  Enrichment stores per-transaction EUR + SGD values with rate + source; statement rate
+  wins when present; a tx in SGD keeps its SGD value exact (no round-trip drift), same for
+  EUR. Recompute on amount/currency/date edit; `/fx/backfill` + `/fx/rate` endpoints;
+  `BUDGET_FX_ALLOW_NETWORK` flag (tests run offline/hermetic). Frontend: MoneyAmount component
+  shows original + EUR/SGD reporting values with rate+source on hover and a "converting…"
+  placeholder; wired into the transactions table. Tests: FX resolution/weekend/offline/
+  conversion + enrichment (backend 30 total), MoneyAmount (frontend 13 total). Verified
+  live: SGD 18.90 -> €13.54 (ECB 0.7162) shown both ways, SGD kept exact; detector 0 findings.
+- Task 4 next (location periods, trips, country tagging).

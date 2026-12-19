@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import accounts, categories, health, transactions
+from app.routers import accounts, categories, fx, health, transactions
 from app.startup import initialize
 
 
@@ -44,6 +44,7 @@ def create_app() -> FastAPI:
     app.include_router(accounts.router)
     app.include_router(categories.router)
     app.include_router(transactions.router)
+    app.include_router(fx.router)
     return app
 
 

@@ -11,6 +11,8 @@ from datetime import UTC
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
+from app.fx.enrich import enrich_transaction
 from app.models.account import Account
 from app.models.base import TimePrecision
 from app.models.category import Category
@@ -87,6 +89,10 @@ def create_transaction(session: Session, payload: TransactionCreate) -> Transact
         review_reasons=[],
     )
     session.add(tx)
+    session.flush()
+    # Populate dual-currency reporting values (best-effort; offline leaves them
+    # unset and they get backfilled later).
+    enrich_transaction(session, tx, allow_network=get_settings().fx_allow_network)
     session.commit()
     session.refresh(tx)
     return tx
@@ -124,6 +130,15 @@ def update_transaction(
             setattr(tx, field, value)
     except MoneyError as exc:  # pragma: no cover - defensive
         raise ValidationError(str(exc)) from exc
+
+    # Recompute cached dual-currency values if anything affecting them changed.
+    if {"amount_minor", "currency", "occurred_on"} & data.keys():
+        tx.amount_eur_minor = None
+        tx.amount_sgd_minor = None
+        session.flush()
+        enrich_transaction(
+            session, tx, allow_network=get_settings().fx_allow_network
+        )
 
     session.commit()
     session.refresh(tx)

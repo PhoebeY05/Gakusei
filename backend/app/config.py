@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     primary_currency: str = "EUR"
     secondary_currency: str = "SGD"
 
+    # --- FX ---
+    # When false, the FX service never reaches the network (used in tests, and
+    # could be set for a fully offline run). Rates then come from cache only.
+    fx_allow_network: bool = True
+
     @property
     def resolved_database_url(self) -> str:
         if self.database_url:

@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 
-import pytest
+# Keep the suite hermetic: the FX service never touches the network in tests.
+os.environ.setdefault("BUDGET_FX_ALLOW_NETWORK", "false")
+
+import pytest  # noqa: E402
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker

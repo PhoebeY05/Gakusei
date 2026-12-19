@@ -8,26 +8,12 @@ import {
     useTransactions,
     useUpdateTransaction,
 } from "@/api/hooks";
+import { MoneyAmount } from "@/components/money-amount";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { formatMoney, toMinorUnits } from "@/lib/money";
+import { toMinorUnits } from "@/lib/money";
 import { cn } from "@/lib/utils";
-
-/** Dual-currency display: original amount, with the EUR value when cached. */
-function AmountCell({ tx }: { tx: Transaction }) {
-  const original = formatMoney(tx.amount_minor, tx.currency, { sign: true });
-  return (
-    <div className="text-right tabular-nums">
-      <div className="font-medium">{original}</div>
-      {tx.amount_eur_minor != null && tx.currency !== "EUR" && (
-        <div className="text-xs text-muted-foreground">
-          {formatMoney(tx.amount_eur_minor, "EUR", { sign: true })}
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function TransactionsTable() {
   const [kindFilter, setKindFilter] = useState<string>("");
@@ -222,7 +208,7 @@ export function TransactionsTable() {
                         }}
                         title="Click to edit amount"
                       >
-                        <AmountCell tx={tx} />
+                        <MoneyAmount tx={tx} />
                       </button>
                     )}
                   </td>
