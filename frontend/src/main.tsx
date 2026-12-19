@@ -3,6 +3,7 @@ import { RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { Toaster } from "@/components/toaster";
 import { QuickAddProvider } from "@/features/transactions/quick-add-provider";
 import { ThemeProvider } from "@/lib/theme";
 import { router } from "@/router";
@@ -26,9 +27,11 @@ createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
-        <QuickAddProvider>
-          <RouterProvider router={router} />
-        </QuickAddProvider>
+        <Toaster>
+          <QuickAddProvider>
+            <RouterProvider router={router} />
+          </QuickAddProvider>
+        </Toaster>
       </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>,

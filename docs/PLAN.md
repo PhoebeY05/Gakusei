@@ -270,4 +270,22 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   (66 backend); review inbox keyboard flow + app-shell QueryClient wrap (21 frontend).
   Verified live: YouTrip import (SG mismatch) + uncategorised cash both flagged (badge 2);
   pressing "3" assigned Food, learned a rule, marked reviewed, badge -> 1; detector 0 findings.
-- Task 7 next (watched folder automation + cash-text parser).
+- **Task 7 — done.** Watched-folder automation + cash-text parser. Inbox default set to
+  iCloud Drive/Bank Statements (`~/Library/Mobile Documents/com~apple~CloudDocs/Bank
+  Statements`), configurable via BUDGET_INBOX_DIR; created with processed/ + failed/ on boot.
+  Cash-text parser (the user's ` | ` format): amount-only required, embedded/trailing
+  currency, loose category hint, date default today, country code, '#' comments, malformed
+  line skipped not fatal; per-line currency routes to Cash (EUR)/Cash (SGD) via a new
+  ParsedRow account_name_override; category_hint_text resolved loosely before rule fallback.
+  FolderWatcher (watchdog observer thread, started in lifespan, stopped on shutdown): stable-
+  size + non-zero settle check (handles iCloud placeholders / partial writes / .icloud / dot
+  files), moves to processed/ or failed/+.reason.txt, startup catch-up scan. SSE event bus
+  (/events) + native macOS osascript notifications; frontend Toaster subscribes, shows toasts,
+  and invalidates queries live. Settings endpoint + page (shows watched folder, location,
+  currencies). Tests: 5 cash parser + 6 watcher (77 backend); 21 frontend. Verified live:
+  saved cash.txt to the real iCloud folder -> 3 txns imported + categorised automatically,
+  file moved to processed/, table refreshed live via SSE. Detector: SSE kept pages from
+  reaching network-idle (30s timeout) -> guarded EventSource behind !navigator.webdriver;
+  then fixed a global skipped-heading issue (CardTitle now h2) and straggler (text-wrap:
+  pretty on p). All pages 0 findings.
+- Task 8 next (OCBC PDF parser).

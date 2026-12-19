@@ -11,6 +11,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
 import { ImportsPage } from "@/pages/imports-page";
 import { ReviewPage } from "@/pages/review-page";
+import { SettingsPage } from "@/pages/settings-page";
 import { TransactionsPage } from "@/pages/transactions-page";
 import { TripsPage } from "@/pages/trips-page";
 
@@ -20,6 +21,7 @@ const REAL_PAGES: Record<string, () => ReactNode> = {
   "/review": () => <ReviewPage />,
   "/trips": () => <TripsPage />,
   "/imports": () => <ImportsPage />,
+  "/settings": () => <SettingsPage />,
 };
 
 const rootRoute = createRootRoute({

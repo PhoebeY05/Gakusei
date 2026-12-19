@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.categorize.service import categorize_transaction
+from app.categorize.service import categorize_transaction, resolve_category_hint
 from app.config import get_settings
 from app.fx.enrich import enrich_transaction
 from app.importing.base import (
@@ -103,7 +103,7 @@ class ImportService:
             self.session.commit()
             return self._result(record)
 
-        account = self._ensure_account(statement)
+        default_account = self._ensure_account(statement)
         self.session.flush()
 
         imported = duplicate = skipped = 0
@@ -111,6 +111,7 @@ class ImportService:
 
         for row in statement.rows:
             try:
+                account = self._account_for_row(statement, default_account, row)
                 outcome = self._import_row(account, parser.source_id, record, row)
             except Exception as exc:  # noqa: BLE001 - one bad row must not fail the file
                 skipped += 1
@@ -162,6 +163,27 @@ class ImportService:
             )
             self.session.add(account)
             self.session.flush()
+        return account
+
+    def _account_for_row(
+        self, statement: ParsedStatement, default_account: Account, row: ParsedRow
+    ) -> Account:
+        """Resolve a per-row account override (e.g. cash wallet by currency)."""
+        if not row.account_name_override:
+            return default_account
+        existing = self.session.scalar(
+            select(Account).where(Account.name == row.account_name_override)
+        )
+        if existing is not None:
+            return existing
+        account = Account(
+            name=row.account_name_override,
+            kind=AccountKind.cash if statement.bank == "Cash" else AccountKind.bank,
+            bank=statement.bank,
+            currency=row.currency,
+        )
+        self.session.add(account)
+        self.session.flush()
         return account
 
     def _dedupe_key(self, account: Account, source: str, row: ParsedRow) -> str:
@@ -218,9 +240,13 @@ class ImportService:
             allow_network=get_settings().fx_allow_network,
         )
         apply_assignment(tx, assign_country(self.session, tx))
-        # Auto-categorise spending rows; unmatched ones flag for review.
+        # A user-named category (cash files) wins; otherwise fall back to rules.
         if tx.kind in (TransactionKind.expense, TransactionKind.refund):
-            categorize_transaction(self.session, tx)
+            hinted = resolve_category_hint(self.session, row.category_hint_text)
+            if hinted is not None:
+                tx.category_id = hinted
+            else:
+                categorize_transaction(self.session, tx)
         return "imported"
 
     def _infer_kind(self, row: ParsedRow) -> TransactionKind:

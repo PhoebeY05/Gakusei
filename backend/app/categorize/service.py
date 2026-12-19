@@ -58,6 +58,34 @@ def _ordered_rules(session: Session) -> list[CategoryRule]:
     )
 
 
+def resolve_category_hint(session: Session, hint: str | None) -> int | None:
+    """Loosely resolve a user-named category (cash files) to a category id.
+
+    Matches by slug, exact name, or normalised substring in either direction so
+    "food", "Food & groceries" and "groceries" all land on the food category.
+    """
+    if not hint:
+        return None
+    normalised = normalize(hint)
+    if not normalised:
+        return None
+    categories = list(session.scalars(select(Category)).all())
+    # Exact slug first.
+    for c in categories:
+        if c.slug == normalised.replace(" ", ""):
+            return c.id
+    # Then name/substring match.
+    for c in categories:
+        name_norm = normalize(c.name)
+        if (
+            name_norm == normalised
+            or normalised in name_norm
+            or name_norm in normalised
+        ):
+            return c.id
+    return None
+
+
 def match_category(
     session: Session, merchant: str | None, raw_description: str | None
 ) -> int | None:

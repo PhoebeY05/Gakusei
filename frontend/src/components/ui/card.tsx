@@ -23,12 +23,15 @@ export function CardHeader({
   );
 }
 
-export function CardTitle({
-  className,
-  ...props
-}: HTMLAttributes<HTMLHeadingElement>) {
+type CardTitleProps = HTMLAttributes<HTMLHeadingElement> & {
+  /** Heading level, so the document outline stays correct under a page h1. */
+  as?: "h2" | "h3" | "h4";
+};
+
+export function CardTitle({ className, as = "h2", ...props }: CardTitleProps) {
+  const Tag = as;
   return (
-    <h3
+    <Tag
       className={cn("font-semibold leading-none tracking-tight", className)}
       {...props}
     />

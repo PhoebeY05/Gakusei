@@ -15,6 +15,7 @@ from app.config import get_settings
 from app.routers import (
     accounts,
     categories,
+    events,
     fx,
     health,
     imports,
@@ -22,14 +23,19 @@ from app.routers import (
     review,
     transactions,
 )
-from app.startup import initialize
+from app.routers import settings as settings_router
+from app.startup import initialize, start_watcher, stop_watcher
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     # Bring the schema up to date and seed baseline data before serving.
     initialize()
-    yield
+    start_watcher()
+    try:
+        yield
+    finally:
+        stop_watcher()
 
 
 def create_app() -> FastAPI:
@@ -57,6 +63,8 @@ def create_app() -> FastAPI:
     app.include_router(locations.router)
     app.include_router(imports.router)
     app.include_router(review.router)
+    app.include_router(events.router)
+    app.include_router(settings_router.router)
     return app
 
 

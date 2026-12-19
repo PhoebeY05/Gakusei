@@ -43,6 +43,15 @@ class ParsedRow:
     # Parser's suggestion; the service may override (e.g. transfer detection).
     kind_hint: TransactionKind | None = None
 
+    # A category name/slug/substring the user named explicitly (cash files).
+    # The service resolves it to a real Category before falling back to rules.
+    category_hint_text: str | None = None
+
+    # Routes this row to a specific account by name, overriding the statement's
+    # account. Used by the cash-text parser so a single file can mix currencies
+    # (an SGD line lands in "Cash (SGD)", a EUR line in "Cash (EUR)").
+    account_name_override: str | None = None
+
     # A stable within-file key used for transaction-level dedupe. The service
     # combines it with the account to form the global dedupe key.
     dedupe_hint: str | None = None

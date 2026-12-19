@@ -109,6 +109,10 @@
       Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
+  p {
+    /* Avoid single-word last lines (stragglers) in body copy. */
+    text-wrap: pretty;
+  }
   /* Respect reduced-motion for the few animations we use. */
   @media (prefers-reduced-motion: reduce) {
     *,

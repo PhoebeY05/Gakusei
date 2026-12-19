@@ -36,7 +36,15 @@ class Settings(BaseSettings):
     database_url: str | None = None  # if unset, derived from data_dir
 
     # --- Import watched folder ---
-    inbox_dir: Path = Field(default_factory=lambda: Path.home() / "BudgetInbox")
+    # Defaults to the iCloud Drive "Bank Statements" folder on macOS. Override
+    # with BUDGET_INBOX_DIR. The watcher creates it on startup if missing.
+    inbox_dir: Path = Field(
+        default_factory=lambda: Path.home()
+        / "Library"
+        / "Mobile Documents"
+        / "com~apple~CloudDocs"
+        / "Bank Statements"
+    )
 
     # --- CORS: the Vite dev server origin ---
     frontend_origin: str = "http://localhost:5173"

@@ -114,8 +114,8 @@ export function ImportsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Imports</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Drop a bank statement or cash file here. Soon these will be picked up
-          automatically from your watched folder.
+          Drop a bank statement or cash file here, or save it to your watched
+          folder (see Settings) to import it automatically.
         </p>
       </div>
 

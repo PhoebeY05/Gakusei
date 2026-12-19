@@ -21,6 +21,7 @@ export type LocationPeriodUpdate =
 export type ImportResult = components["schemas"]["ImportResultOut"];
 export type ImportFileRecord = components["schemas"]["ImportFileOut"];
 export type ReviewResolve = components["schemas"]["ReviewResolve"];
+export type AppSettings = components["schemas"]["SettingsOut"];
 
 export class ApiError extends Error {
   constructor(
@@ -95,6 +96,9 @@ export const api = {
     }),
   deleteLocation: (id: number) =>
     request<void>(`/locations/${id}`, { method: "DELETE" }),
+
+  getSettings: () => request<AppSettings>("/settings"),
+  fxBackfill: () => request<{ updated: number }>("/fx/backfill", { method: "POST" }),
 
   listReview: () => request<TransactionList>("/review"),
   reviewCount: () => request<{ count: number }>("/review/count"),

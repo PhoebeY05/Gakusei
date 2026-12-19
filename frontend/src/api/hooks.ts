@@ -122,6 +122,16 @@ export function useDeleteLocation() {
   });
 }
 
+// --- Settings ---
+
+export function useSettings() {
+  return useQuery({
+    queryKey: ["settings"],
+    queryFn: api.getSettings,
+    staleTime: Infinity,
+  });
+}
+
 // --- Review ---
 
 export function useReview() {
