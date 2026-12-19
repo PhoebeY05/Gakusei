@@ -27,6 +27,13 @@ target_metadata = Base.metadata
 settings = get_settings()
 
 
+def render_item(type_, obj, autogen_context):  # noqa: ANN001, ANN201
+    """Ensure custom column types import their module in generated migrations."""
+    if type_ == "type" and obj.__class__.__module__.startswith("app."):
+        autogen_context.imports.add(f"import {obj.__class__.__module__}")
+    return False  # fall back to default rendering
+
+
 def _backup_sqlite() -> None:
     """Copy the SQLite DB to backups/ before applying a migration."""
     db_path = settings.db_path
@@ -58,6 +65,7 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             render_as_batch=True,  # SQLite needs batch mode for ALTER
+            render_item=render_item,
         )
         with context.begin_transaction():
             context.run_migrations()

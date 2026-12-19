@@ -29,9 +29,12 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["alembic/versions"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "W"]
+# B008 is the idiomatic FastAPI dependency-injection pattern (Depends in defaults).
+ignore = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

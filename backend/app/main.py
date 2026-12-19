@@ -6,11 +6,21 @@ and router registration. Business logic belongs in services and routers.
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import health
+from app.routers import accounts, categories, health, transactions
+from app.startup import initialize
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Bring the schema up to date and seed baseline data before serving.
+    initialize()
+    yield
 
 
 def create_app() -> FastAPI:
@@ -19,6 +29,7 @@ def create_app() -> FastAPI:
         title="Budget Tracker",
         version="0.1.0",
         summary="Local-only exchange-semester budget tracker",
+        lifespan=lifespan,
     )
 
     app.add_middleware(
@@ -30,6 +41,9 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health.router)
+    app.include_router(accounts.router)
+    app.include_router(categories.router)
+    app.include_router(transactions.router)
     return app
 
 

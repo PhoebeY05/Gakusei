@@ -1,12 +1,20 @@
 import {
-  createRootRoute,
-  createRoute,
-  createRouter,
-  Outlet,
+    createRootRoute,
+    createRoute,
+    createRouter,
+    Outlet,
 } from "@tanstack/react-router";
+
+import type { ReactNode } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
+import { TransactionsPage } from "@/pages/transactions-page";
+
+// Real page components replace placeholders as tasks land.
+const REAL_PAGES: Record<string, () => ReactNode> = {
+  "/transactions": () => <TransactionsPage />,
+};
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -81,19 +89,22 @@ const PAGES: PageDef[] = [
   },
 ];
 
-const routes = PAGES.map((page) =>
-  createRoute({
+const routes = PAGES.map((page) => {
+  const real = REAL_PAGES[page.path];
+  return createRoute({
     getParentRoute: () => rootRoute,
     path: page.path,
-    component: () => (
-      <PlaceholderPage
-        title={page.title}
-        description={page.description}
-        plannedFor={page.plannedFor}
-      />
-    ),
-  }),
-);
+    component: real
+      ? () => <>{real()}</>
+      : () => (
+          <PlaceholderPage
+            title={page.title}
+            description={page.description}
+            plannedFor={page.plannedFor}
+          />
+        ),
+  });
+});
 
 const routeTree = rootRoute.addChildren(routes);
 

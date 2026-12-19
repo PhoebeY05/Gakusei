@@ -153,4 +153,31 @@ Import pipeline: new file -> SHA-256 dedupe check -> detect bank/format by finge
 - The trip profile (base country, dates, currencies) ships with defaults and is editable in Settings; no trip-specific value is hardcoded.
 
 ## Execution log
-- Task 1 in progress.
+- **Task 1 — done.** Scaffold + design foundation. Backend (FastAPI/SQLAlchemy/Alembic,
+  /health, SQLite WAL, env settings, pre-migration backup); frontend (Vite+React+TS,
+  Tailwind v4 tokens light/dark, shadcn-style primitives, TanStack Router/Query shell,
+  theme toggle, placeholder routes); Makefile, OpenAPI->TS gen; PRODUCT.md, DESIGN.md
+  (incl. dropdown-first rule), Impeccable installed + Kiro PostFileSave detector hook,
+  telemetry off. Tests: backend health; frontend shell render + theme toggle. Build,
+  typecheck, lint all green. Verified in-browser: shell renders in light + dark, routing
+  works. Committed 9220d3a.
+  - Note: Python pinned to 3.12 via uv (system is 3.14). Residual dev-only npm advisories
+    live in the vitest test worker (`@vitest/mocker`/`tinypool`), fixed only by an
+    unreleased vitest major; left on stable 3.x, no runtime exposure.
+- **Task 2 — done.** Core data model + manual cash expenses. Money value type (integer
+  minor units + ISO currency, half-up rounding); ORM models (accounts, categories,
+  transactions) with StrEnums and a portable JSONList type; initial Alembic migration;
+  idempotent seeding of the six student categories + Emergency fund (savings) + system
+  categories, plus Cash EUR/SGD accounts; transaction CRUD API with a validation service;
+  migrations + seeding run on app startup. Frontend: typed API client from generated
+  OpenAPI schema, TanStack Query hooks, dropdown-first UI primitives (Select/Input/Label/
+  Sheet), quick-add sheet (floating button + Cmd-K) defaulting to EUR cash today, and a
+  transactions table with account/type filters, inline category + amount editing, and
+  empty/loading/error states. Tests: Hypothesis money precision, transaction API
+  validation (18 backend), quick-add form + money helpers (9 frontend). Verified in-browser:
+  logged a €4.50 cash coffee that landed under Food & groceries; Impeccable live-URL detector
+  returned 0 findings. All lint/typecheck/build green.
+  - Gotcha fixed: orphaned uvicorn workers on port 8787 served a stale DB during the demo;
+    killed stray port listeners and reset the dev DB. Non-reload uvicorn spawns a parent+child,
+    so both must be killed.
+- Task 3 next (FX service + dual-currency display).

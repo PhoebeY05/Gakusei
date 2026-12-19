@@ -1,7 +1,12 @@
 import "@testing-library/jest-dom/vitest";
 
-import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
+import { afterEach, vi } from "vitest";
+
+// jsdom does not implement scrollTo; the router calls it on navigation.
+if (!window.scrollTo) {
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+}
 
 // jsdom lacks matchMedia, which the theme provider reads on mount.
 if (!window.matchMedia) {

@@ -1,0 +1,80 @@
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+
+import {
+  api,
+  type TransactionCreate,
+  type TransactionKind,
+  type TransactionUpdate,
+} from "@/api/client";
+
+export const queryKeys = {
+  accounts: ["accounts"] as const,
+  categories: ["categories"] as const,
+  transactions: (filters?: Record<string, unknown>) =>
+    ["transactions", filters ?? {}] as const,
+};
+
+export function useAccounts() {
+  return useQuery({
+    queryKey: queryKeys.accounts,
+    queryFn: api.listAccounts,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: queryKeys.categories,
+    queryFn: api.listCategories,
+    staleTime: 5 * 60_000,
+  });
+}
+
+type TxFilters = {
+  account_id?: number;
+  category_id?: number;
+  kind?: TransactionKind;
+  needs_review?: boolean;
+  limit?: number;
+  offset?: number;
+};
+
+export function useTransactions(filters?: TxFilters) {
+  return useQuery({
+    queryKey: queryKeys.transactions(filters),
+    queryFn: () => api.listTransactions(filters),
+  });
+}
+
+function invalidateTx(qc: ReturnType<typeof useQueryClient>) {
+  return qc.invalidateQueries({ queryKey: ["transactions"] });
+}
+
+export function useCreateTransaction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: TransactionCreate) => api.createTransaction(body),
+    onSuccess: () => invalidateTx(qc),
+  });
+}
+
+export function useUpdateTransaction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: TransactionUpdate }) =>
+      api.updateTransaction(id, body),
+    onSuccess: () => invalidateTx(qc),
+  });
+}
+
+export function useDeleteTransaction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deleteTransaction(id),
+    onSuccess: () => invalidateTx(qc),
+  });
+}

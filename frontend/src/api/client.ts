@@ -1,0 +1,76 @@
+import type { components } from "@/api/schema";
+
+/**
+ * Thin fetch wrapper for the local API. Requests go through Vite's `/api`
+ * proxy in dev and to the same origin in production.
+ */
+const BASE = "/api";
+
+export type Account = components["schemas"]["AccountOut"];
+export type Category = components["schemas"]["CategoryOut"];
+export type Transaction = components["schemas"]["TransactionOut"];
+export type TransactionList = components["schemas"]["TransactionList"];
+export type TransactionCreate = components["schemas"]["TransactionCreate"];
+export type TransactionUpdate = components["schemas"]["TransactionUpdate"];
+export type TransactionKind = components["schemas"]["TransactionKind"];
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, {
+    headers: { "Content-Type": "application/json", ...init?.headers },
+    ...init,
+  });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = typeof body?.detail === "string" ? body.detail : detail;
+    } catch {
+      // response had no JSON body
+    }
+    throw new ApiError(res.status, detail);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+export const api = {
+  listAccounts: () => request<Account[]>("/accounts"),
+  listCategories: () => request<Category[]>("/categories"),
+  listTransactions: (params?: {
+    account_id?: number;
+    category_id?: number;
+    kind?: TransactionKind;
+    needs_review?: boolean;
+    limit?: number;
+    offset?: number;
+  }) => {
+    const qs = new URLSearchParams();
+    for (const [k, v] of Object.entries(params ?? {})) {
+      if (v !== undefined && v !== null) qs.set(k, String(v));
+    }
+    const suffix = qs.toString() ? `?${qs}` : "";
+    return request<TransactionList>(`/transactions${suffix}`);
+  },
+  createTransaction: (body: TransactionCreate) =>
+    request<Transaction>("/transactions", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateTransaction: (id: number, body: TransactionUpdate) =>
+    request<Transaction>(`/transactions/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  deleteTransaction: (id: number) =>
+    request<void>(`/transactions/${id}`, { method: "DELETE" }),
+};

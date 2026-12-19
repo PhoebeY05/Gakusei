@@ -1,0 +1,132 @@
+"""Pydantic request/response models for the API.
+
+These are the contract the frontend's generated TypeScript types mirror. Money
+crosses the wire as integer minor units plus a currency code, matching the DB.
+"""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.base import (
+    AccountKind,
+    CategoryGroup,
+    RateSource,
+    TimePrecision,
+    TransactionKind,
+)
+
+# --- Accounts ---
+
+
+class AccountOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    kind: AccountKind
+    bank: str
+    currency: str
+    card_suffix: str | None = None
+    is_archived: bool
+
+
+# --- Categories ---
+
+
+class CategoryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    slug: str
+    group: CategoryGroup
+    color_token: str
+    sort_order: int
+    is_system: bool
+    is_archived: bool
+
+
+# --- Transactions ---
+
+
+class TransactionBase(BaseModel):
+    account_id: int
+    category_id: int | None = None
+    kind: TransactionKind = TransactionKind.expense
+    amount_minor: int = Field(
+        ..., description="Amount in the smallest unit of `currency` (e.g. cents)."
+    )
+    currency: str = Field(..., min_length=3, max_length=3)
+    occurred_on: date
+    occurred_at_utc: datetime | None = None
+    source_timezone: str | None = None
+    time_precision: TimePrecision = TimePrecision.date
+    posted_on: date | None = None
+    merchant: str | None = None
+    note: str | None = None
+    country: str | None = Field(default=None, min_length=2, max_length=2)
+
+
+class TransactionCreate(TransactionBase):
+    pass
+
+
+class TransactionUpdate(BaseModel):
+    """All fields optional; only provided fields are changed."""
+
+    account_id: int | None = None
+    category_id: int | None = None
+    kind: TransactionKind | None = None
+    amount_minor: int | None = None
+    currency: str | None = Field(default=None, min_length=3, max_length=3)
+    occurred_on: date | None = None
+    occurred_at_utc: datetime | None = None
+    source_timezone: str | None = None
+    time_precision: TimePrecision | None = None
+    posted_on: date | None = None
+    merchant: str | None = None
+    note: str | None = None
+    country: str | None = Field(default=None, min_length=2, max_length=2)
+    is_reviewed: bool | None = None
+    is_excluded: bool | None = None
+
+
+class TransactionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    account_id: int
+    category_id: int | None
+    kind: TransactionKind
+    amount_minor: int
+    currency: str
+    amount_eur_minor: int | None
+    amount_sgd_minor: int | None
+    fx_rate_to_eur: str | None
+    fx_rate_source: RateSource | None
+    occurred_on: date
+    occurred_at_utc: datetime | None
+    source_timezone: str | None
+    time_precision: TimePrecision
+    posted_on: date | None
+    merchant: str | None
+    raw_description: str | None
+    note: str | None
+    country: str | None
+    statement_country: str | None
+    country_is_override: bool
+    transfer_group_id: str | None
+    is_manual: bool
+    review_reasons: list[str]
+    is_reviewed: bool
+    is_excluded: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class TransactionList(BaseModel):
+    items: list[TransactionOut]
+    total: int
