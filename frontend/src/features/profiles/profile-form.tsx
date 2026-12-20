@@ -72,7 +72,7 @@ function ProfileFields({
   invalidDates?: boolean;
 }) {
   const nameField = (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`${idPrefix}-name`} className="block">
         Profile name
       </Label>
@@ -87,7 +87,7 @@ function ProfileFields({
     </div>
   );
   const inboxField = (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`${idPrefix}-inbox`}>Watched folder</Label>
       <Input
         id={`${idPrefix}-inbox`}
@@ -99,9 +99,9 @@ function ProfileFields({
     </div>
   );
   const dateFields = (
-    <div className="space-y-2">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+    <div className="min-w-0 space-y-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-4">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`${idPrefix}-start`}>Start date</Label>
           <DatePicker
             id={`${idPrefix}-start`}
@@ -112,7 +112,7 @@ function ProfileFields({
             onValueChange={(value) => onChange("start_date", value)}
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`${idPrefix}-end`}>End date</Label>
           <DatePicker
             id={`${idPrefix}-end`}
@@ -130,7 +130,7 @@ function ProfileFields({
     </div>
   );
   const countryField = (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`${idPrefix}-country`}>Home country</Label>
       <Select
         id={`${idPrefix}-country`}
@@ -142,7 +142,7 @@ function ProfileFields({
     </div>
   );
   const timezoneField = (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`${idPrefix}-timezone`}>Home timezone</Label>
       <Select
         id={`${idPrefix}-timezone`}
@@ -154,7 +154,7 @@ function ProfileFields({
     </div>
   );
   const primaryCurrencyField = (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`${idPrefix}-primary-currency`}>Primary currency</Label>
       <Select
         id={`${idPrefix}-primary-currency`}
@@ -166,7 +166,7 @@ function ProfileFields({
     </div>
   );
   const secondaryCurrencyField = (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`${idPrefix}-secondary-currency`}>
         Secondary currency
       </Label>
@@ -183,7 +183,7 @@ function ProfileFields({
   if (layout === "cards") {
     return (
       <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5">
           <h2 className="text-sm font-semibold">Trip details</h2>
           <div className="mt-4 grid gap-4">
             {nameField}
@@ -191,7 +191,7 @@ function ProfileFields({
             {inboxField}
           </div>
         </section>
-        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+        <section className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5">
           <h2 className="text-sm font-semibold">Home base & currencies</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {countryField}

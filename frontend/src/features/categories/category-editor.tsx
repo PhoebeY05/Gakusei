@@ -1,4 +1,8 @@
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { Modal } from "@/components/ui/modal";
+import { ColorPicker } from "@/components/ui/color-picker";
+import { categoryColor } from "@/lib/category-color";
+import "./category-editor.css";
+import { ChevronDown, ChevronUp, Pencil, Trash2, LockKeyhole, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import type { Category, CategoryRule } from "@/api/client";
@@ -80,8 +84,9 @@ export function CategoryEditor() {
     null,
   );
   const [editingRuleId, setEditingRuleId] = useState<number | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const [newCategoryNames, setNewCategoryNames] = useState("");
-  const [newColor, setNewColor] = useState(CATEGORY_COLORS[0]);
+  const [newColor, setNewColor] = useState("#5271d5");
   const [newPatterns, setNewPatterns] = useState("");
   const [newRuleCategory, setNewRuleCategory] = useState("");
   const [newRuleMatchType, setNewRuleMatchType] = useState("contains");
@@ -132,40 +137,19 @@ export function CategoryEditor() {
 
   async function addCategories(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const names = inputLines(newCategoryNames);
-    if (names.length === 0) {
-      setError("Enter at least one category name.");
-      return;
-    }
-    if (names.some((name) => name.length > 80)) {
-      setError("Category names must be 80 characters or fewer.");
-      return;
-    }
-
+    const name = newCategoryNames.trim();
+    if (!name) return setError("Enter a category name.");
     setError(null);
-    for (let index = 0; index < names.length; index += 1) {
-      try {
-        await createCategory.mutateAsync({
-          name: names[index],
-          group: "spending",
-          color_token: newColor,
-          sort_order: (categoryRows.length + index + 1) * 10,
-        });
-      } catch (reason) {
-        setNewCategoryNames(names.slice(index).join("\n"));
-        const message = errorMessage(
-          reason,
-          `Could not create category "${names[index]}"`,
-        );
-        setError(
-          index > 0
-            ? `Added ${index} of ${names.length} categories. Remaining names stay in the field. ${message}`
-            : message,
-        );
-        return;
-      }
+    try {
+      await createCategory.mutateAsync({
+        name, group: "spending", color_token: newColor,
+        sort_order: (categoryRows.length + 1) * 10,
+      });
+      setNewCategoryNames("");
+      setCreateOpen(false);
+    } catch (reason) {
+      setError(errorMessage(reason, "Could not create category"));
     }
-    setNewCategoryNames("");
   }
 
   async function saveCategory(category: Category) {
@@ -294,12 +278,12 @@ export function CategoryEditor() {
   }
 
   return (
-    <section aria-label="Categories & rules" className="space-y-6">
+    <section aria-label="Categories & rules" className="category-editor min-w-0 space-y-6">
       <p className="text-sm text-muted-foreground">
         Shared across all trip profiles.
       </p>
 
-      {error && (
+      {error && !createOpen && (
         <p
           role="alert"
           className="rounded-md bg-danger-surface px-3 py-2 text-sm text-danger-foreground"
@@ -382,42 +366,32 @@ export function CategoryEditor() {
               </div>
             )}
 
-            <form
-              onSubmit={addCategories}
-              className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end"
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="new-category-names">New category names</Label>
-                <textarea
-                  id="new-category-names"
-                  aria-describedby="new-category-help"
-                  className={multilineInputClass}
-                  value={newCategoryNames}
-                  maxLength={2000}
-                  onChange={(event) => setNewCategoryNames(event.target.value)}
-                  placeholder={"Books\nTravel insurance"}
-                  required
-                />
-                <p
-                  id="new-category-help"
-                  className="text-xs text-muted-foreground"
-                >
-                  One per line; the selected color applies to all.
-                </p>
+            <Button type="button" variant="outline" onClick={() => { setError(null); setCreateOpen(true); }}>
+              <Plus className="size-4" aria-hidden="true" /> Add category
+            </Button>
+            <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New category" description="Give your spending a name and a color.">
+            <form onSubmit={addCategories} className="space-y-5">
+              <div className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="new-category-name">Category name</Label>
+                  <div className="relative">
+                    <span aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-3 -translate-y-1/2 rounded-full" style={{ backgroundColor: newColor }} />
+                    <Input autoFocus id="new-category-name" className="h-12 rounded-xl pl-10" value={newCategoryNames} maxLength={80}
+                      onChange={(event) => setNewCategoryNames(event.target.value)} placeholder="e.g. Books" required />
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <p className="text-sm font-medium">Category color</p>
+                  <ColorPicker id="new-category-color" value={newColor} onChange={setNewColor} />
+                </div>
+                {error && <p role="alert" className="text-sm text-danger-foreground">{error}</p>}
+                <Button className="h-12 w-full rounded-xl" type="submit" disabled={createCategory.isPending}>
+                  {createCategory.isPending ? "Adding…" : "Add category"}
+                  <Plus className="size-4" aria-hidden="true" />
+                </Button>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="new-category-color">Color</Label>
-                <Select
-                  id="new-category-color"
-                  value={newColor}
-                  options={colorOptions}
-                  onChange={(event) => setNewColor(event.target.value)}
-                />
-              </div>
-              <Button type="submit" disabled={createCategory.isPending}>
-                Add categories
-              </Button>
             </form>
+            </Modal>
           </div>
         </details>
 
@@ -484,9 +458,9 @@ export function CategoryEditor() {
 
             <form
               onSubmit={addRules}
-              className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_12rem_auto] lg:items-end"
+              className="rule-create-form grid gap-4 sm:grid-cols-2 sm:items-start"
             >
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="new-rule-patterns">Merchant patterns</Label>
                 <textarea
                   id="new-rule-patterns"
@@ -499,10 +473,10 @@ export function CategoryEditor() {
                   required
                 />
                 <p id="new-rule-help" className="text-xs text-muted-foreground">
-                  One pattern per line; all rules share the settings beside it.
+                  One pattern per line; all use the selected match type and category.
                 </p>
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="new-rule-match-type">Match type</Label>
                 <Select
                   id="new-rule-match-type"
@@ -513,7 +487,7 @@ export function CategoryEditor() {
                   }
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="new-rule-category">Category</Label>
                 <Select
                   id="new-rule-category"
@@ -525,7 +499,7 @@ export function CategoryEditor() {
                   }
                 />
               </div>
-              <Button type="submit" disabled={createRule.isPending}>
+              <Button className="sm:col-span-2 sm:justify-self-start" type="submit" disabled={createRule.isPending}>
                 Add rules
               </Button>
             </form>
@@ -577,9 +551,9 @@ function CategoryRow({
 }) {
   if (editing) {
     return (
-      <div className="grid gap-3 rounded-md bg-muted/30 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
-          <div className="space-y-1.5">
+      <div className="grid gap-3 rounded-md bg-muted/30 p-4 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_12rem]">
+          <div className="min-w-0 space-y-1.5">
             <Label htmlFor={`category-name-${category.id}`}>Name</Label>
             <Input
               id={`category-name-${category.id}`}
@@ -591,13 +565,13 @@ function CategoryRow({
               }
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <Label htmlFor={`category-color-${category.id}`}>Color</Label>
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
                 className="size-4 shrink-0 rounded-full"
-                style={{ backgroundColor: `var(--${draft.color_token})` }}
+                style={{ backgroundColor: categoryColor(draft.color_token) }}
               />
               <Select
                 id={`category-color-${category.id}`}
@@ -636,16 +610,16 @@ function CategoryRow({
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between">
+    <div className="category-editor-row flex min-w-0 flex-col gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-center gap-3">
         <span
           aria-hidden="true"
           className="size-3.5 shrink-0 rounded-full"
-          style={{ backgroundColor: `var(--${category.color_token})` }}
+          style={{ backgroundColor: categoryColor(category.color_token) }}
         />
-        <span className="min-w-0 break-words font-medium">{category.name}</span>
+        <span className="min-w-0 [overflow-wrap:anywhere] font-medium">{category.name}</span>
       </div>
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="category-actions flex shrink-0 flex-wrap items-center gap-1">
         <Button
           type="button"
           variant="ghost"
@@ -674,10 +648,11 @@ function CategoryRow({
           disabled={editDisabled}
           onClick={onEdit}
         >
-          Edit
+          <Pencil className="sm:hidden" aria-hidden="true" />
+          <span className="hidden sm:inline">Edit</span>
         </Button>
         {isProtected(category) ? (
-          <span className="px-2 text-xs text-muted-foreground">Protected</span>
+          <span className="protected-category px-2 text-xs text-muted-foreground" title="Protected category"><LockKeyhole className="size-4 sm:hidden" aria-label="Protected category" /><span className="hidden sm:inline">Protected</span></span>
         ) : (
           <Button
             type="button"
@@ -685,8 +660,10 @@ function CategoryRow({
             variant="outline"
             disabled={deleting}
             onClick={onDelete}
+            aria-label="Delete category"
           >
-            Delete category
+            <Trash2 className="sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">Delete category</span>
           </Button>
         )}
       </div>
@@ -724,7 +701,7 @@ function RuleRow({
   if (editing) {
     return (
       <div className="grid gap-3 rounded-md bg-muted/30 p-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`rule-pattern-${rule.id}`}>Pattern</Label>
           <Input
             id={`rule-pattern-${rule.id}`}
@@ -735,7 +712,7 @@ function RuleRow({
             }
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`rule-type-${rule.id}`}>Match type</Label>
           <Select
             id={`rule-type-${rule.id}`}
@@ -746,7 +723,7 @@ function RuleRow({
             }
           />
         </div>
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <Label htmlFor={`rule-category-${rule.id}`}>Category</Label>
           <Select
             id={`rule-category-${rule.id}`}
@@ -757,7 +734,7 @@ function RuleRow({
             }
           />
         </div>
-        <div className="flex items-end justify-between gap-3">
+        <div className="rule-edit-actions flex flex-wrap items-end justify-between gap-3">
           <label className="flex min-h-10 items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -796,18 +773,18 @@ function RuleRow({
     )?.label ?? "Unknown category";
 
   return (
-    <div className="flex flex-col gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between">
+    <div className="category-editor-row flex min-w-0 flex-col gap-3 rounded-md px-2 py-3 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-1">
         <p className="break-all font-medium">{rule.pattern}</p>
         <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
           <span>{matchType}</span>
           <span aria-hidden="true">·</span>
-          <span>{categoryName}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{categoryName}</span>
           <span aria-hidden="true">·</span>
           <span>{rule.enabled ? "Enabled" : "Paused"}</span>
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="rule-actions flex shrink-0 items-center gap-2">
         <Button
           type="button"
           size="sm"
@@ -816,16 +793,19 @@ function RuleRow({
           disabled={editDisabled}
           onClick={onEdit}
         >
-          Edit
+          <Pencil className="sm:hidden" aria-hidden="true" />
+          <span className="hidden sm:inline">Edit</span>
         </Button>
         <Button
           type="button"
           size="sm"
           variant="outline"
+          aria-label="Delete rule"
           onClick={onDelete}
           disabled={deleting}
         >
-          Delete rule
+          <Trash2 className="sm:hidden" aria-hidden="true" />
+          <span className="hidden sm:inline">Delete rule</span>
         </Button>
       </div>
     </div>

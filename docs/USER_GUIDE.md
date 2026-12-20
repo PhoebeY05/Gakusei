@@ -361,3 +361,7 @@ database to free up space.
 | Know how much to transfer from home by a chosen date | Runway page |
 | Budget a new destination before I go | Trips → Plan a trip |
 | Keep a copy of my trip after clearing data | Journey report (Settings → Export / Report) |
+
+New categories are added one at a time in Settings, with a name and a color chosen
+from swatches or the custom color picker. Custom colors also appear in charts and
+transaction category tiles.

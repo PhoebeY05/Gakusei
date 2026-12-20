@@ -113,7 +113,7 @@ export function TransactionsTable() {
           <div
             role="group"
             aria-label="Filter by transaction type"
-            className="flex min-w-0 flex-1 divide-x divide-border overflow-x-auto rounded-lg border border-border bg-card"
+            className="flex w-max min-w-0 max-w-full divide-x divide-border overflow-x-auto rounded-lg border border-border bg-card"
           >
             {KIND_OPTIONS.map((option) => {
               const selected = kindFilter === option.value;

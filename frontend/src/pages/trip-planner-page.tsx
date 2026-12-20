@@ -34,7 +34,7 @@ function eur(minor: number) {
 }
 
 function catColor(token: string): string {
-  return `var(--color-${token})`;
+  return /^#[0-9a-f]{6}$/i.test(token) ? token : `var(--color-${token})`;
 }
 
 function sourceNote(indexSource: string, weight: number): string {

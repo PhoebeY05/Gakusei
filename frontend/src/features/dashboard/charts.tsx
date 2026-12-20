@@ -16,7 +16,7 @@ import { formatMoney } from "@/lib/money";
 
 /** A category color token ("cat-food") rendered as its CSS variable. */
 export function catColor(token: string): string {
-  return `var(--color-${token})`;
+  return /^#[0-9a-f]{6}$/i.test(token) ? token : `var(--color-${token})`;
 }
 
 const COUNTRY_COLORS = [

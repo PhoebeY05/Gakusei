@@ -1,3 +1,22 @@
+/* Native date controls have an intrinsic minimum width in mobile Safari. */
+.date-picker-input {
+  display: block;
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+.date-picker-input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+.date-picker-input::-webkit-datetime-edit {
+  min-width: 0;
+  padding: 0;
+}
+
 .date-picker-input::-webkit-calendar-picker-indicator {
   display: none;
 }

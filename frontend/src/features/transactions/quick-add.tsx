@@ -1,3 +1,4 @@
+import { categoryColor } from "@/lib/category-color";
 import { Check } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -227,7 +228,7 @@ export function QuickAdd({ open, onClose }: Props) {
                         aria-hidden="true"
                         className="size-2.5 rounded-full"
                         style={{
-                          backgroundColor: `var(--${option.colorToken})`,
+                          backgroundColor: categoryColor(option.colorToken),
                         }}
                       />
                       <Check

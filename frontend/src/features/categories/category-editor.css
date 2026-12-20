@@ -1,0 +1,70 @@
+.category-editor { width: 100%; }
+.category-editor form {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+}
+.category-editor input,
+.category-editor textarea { min-width: 0; max-width: 100%; }
+.category-editor-row { padding-block: 10px; }
+.category-editor textarea { display: block; }
+
+@media (max-width: 639px) {
+  .category-editor-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .category-editor-row > div:first-child { flex: 1; gap: 8px; }
+  .category-editor-row:first-child { padding-top: 0; }
+  .category-editor-row:last-child { border-bottom: 0; }
+  .category-actions, .rule-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    width: auto;
+    flex-shrink: 0;
+  }
+  .category-actions button, .rule-actions button, .protected-category {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 36px;
+    min-width: 36px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .category-actions button:hover, .rule-actions button:hover { background: var(--muted); }
+  .category-editor button { min-height: 44px; }
+  .rule-edit-actions { flex-direction: column; align-items: stretch; }
+  .rule-edit-actions > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 640px) {
+  .rule-create-form > div:first-child { grid-column: 1 / -1; }
+}
+
+@media (min-width: 640px) {
+  .category-editor-row {
+    min-height: 48px;
+    padding-block: 4px;
+  }
+  .category-actions {
+    display: grid;
+    grid-template-columns: 36px 36px 52px 112px;
+    gap: 4px;
+    align-items: center;
+  }
+  .category-actions > button { width: 100%; }
+  .category-actions > .protected-category { text-align: center; padding-inline: 0; }
+}
+
+.category-custom-color::-webkit-color-swatch-wrapper { padding: 0; }
+.category-custom-color::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.category-custom-color::-moz-color-swatch { border: 0; border-radius: 50%; }

@@ -51,7 +51,7 @@ export function DatePicker({
       setOpen(next);
     }}>
       <Popover.Anchor asChild>
-        <div className={cn("relative min-w-0", className)}>
+        <div className={cn("relative w-full min-w-0 max-w-full", className)}>
           <Input
             {...props}
             ref={inputRef}

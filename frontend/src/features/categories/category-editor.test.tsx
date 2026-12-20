@@ -83,6 +83,8 @@ const RULES = [
 
 describe("CategoryEditor", () => {
   beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
     vi.clearAllMocks();
     mocks.categories.mockReturnValue({ data: CATEGORIES, isLoading: false });
     mocks.rules.mockReturnValue({ data: RULES, isLoading: false });
@@ -102,7 +104,7 @@ describe("CategoryEditor", () => {
     const user = userEvent.setup();
     render(<CategoryEditor />);
 
-    expect(screen.getByLabelText("New category names")).not.toBeVisible();
+    expect(screen.queryByLabelText("Category name")).not.toBeInTheDocument();
     await user.click(screen.getByText("Categories"));
     await user.click(screen.getByRole("button", { name: "Edit Food" }));
     expect(screen.queryByRole("textbox", { name: "Transport name" })).not.toBeInTheDocument();
@@ -129,20 +131,14 @@ describe("CategoryEditor", () => {
       }),
     );
 
+    await user.click(screen.getByRole("button", { name: "Add category" }));
     await user.type(
-      screen.getByLabelText("New category names"),
-      "Books\nHealth",
+      screen.getByLabelText("Category name"),
+      "Books",
     );
-    await user.click(screen.getByRole("button", { name: "Add categories" }));
-    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledTimes(2));
-    expect(mocks.createCategory).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ name: "Books", group: "spending" }),
-    );
-    expect(mocks.createCategory).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ name: "Health", group: "spending" }),
-    );
+    await user.click(screen.getAllByRole("button", { name: "Add category" }).at(-1)!);
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledTimes(1));
+    expect(mocks.createCategory).toHaveBeenCalledWith(expect.objectContaining({ name: "Books", color_token: "#5271d5" }));
 
     await user.click(screen.getByText("Merchant rules"));
     await user.type(
@@ -195,35 +191,20 @@ describe("CategoryEditor", () => {
     await waitFor(() => expect(mocks.deleteRule).toHaveBeenCalledWith(10));
   });
 
-  it("keeps only unprocessed category names when batch creation fails", async () => {
-    mocks.createCategory
-      .mockResolvedValueOnce({})
-      .mockRejectedValueOnce(new Error("Category already exists"));
+  it("keeps the category name and custom color when creation fails", async () => {
+    mocks.createCategory.mockRejectedValueOnce(new Error("Category already exists"));
     const user = userEvent.setup();
     render(<CategoryEditor />);
-
     await user.click(screen.getByText("Categories"));
-    await user.type(
-      screen.getByLabelText("New category names"),
-      "Books\nHealth\nTravel",
-    );
-    await user.click(screen.getByRole("button", { name: "Add categories" }));
-
-    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledTimes(2));
-    expect(mocks.createCategory).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ name: "Books" }),
-    );
-    expect(mocks.createCategory).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ name: "Health" }),
-    );
-    expect(screen.getByLabelText("New category names")).toHaveValue(
-      "Health\nTravel",
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Added 1 of 3 categories",
-    );
+    await user.click(screen.getByRole("button", { name: "Add category" }));
+    await user.type(screen.getByLabelText("Category name"), "Books");
+    await user.click(screen.getByRole("button", { name: "Custom color" }));
+    fireEvent.change(screen.getByLabelText("Hex color"), { target: { value: "ab1234" } });
+    await user.click(screen.getAllByRole("button", { name: "Add category" }).at(-1)!);
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledWith(expect.objectContaining({ name: "Books", color_token: "#ab1234" })));
+    expect(screen.getByLabelText("Category name")).toHaveValue("Books");
+    expect(screen.getByLabelText("Hex color")).toHaveValue("AB1234");
+    expect(screen.getByRole("alert")).toHaveTextContent("Category already exists");
   });
 
   it("does not offer deletion for system or Emergency categories", async () => {
