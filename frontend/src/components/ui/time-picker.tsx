@@ -1,3 +1,4 @@
+import { useOverlayContainer } from "./overlay-container";
 import * as Popover from "@radix-ui/react-popover";
 import { Clock3 } from "lucide-react";
 import { useId, useRef, useState, type InputHTMLAttributes } from "react";
@@ -15,6 +16,7 @@ const validTime = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** A 24-hour field with an accessible, themed hour and minute selector. */
 export function TimePicker({ value, onValueChange, className, disabled, readOnly, ...props }: Props) {
+  const portalContainer = useOverlayContainer();
   const pickerId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
@@ -52,7 +54,7 @@ export function TimePicker({ value, onValueChange, className, disabled, readOnly
           </Popover.Trigger>
         </div>
       </Popover.Anchor>
-      <Popover.Portal>
+      <Popover.Portal container={portalContainer}>
         <Popover.Content aria-label="Choose time" align="end" sideOffset={6} collisionPadding={8}
           className="z-[70] flex w-64 max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-2xl bg-card p-3 text-foreground shadow-sheet"
           style={{ maxHeight: "min(360px, var(--radix-popover-content-available-height))" }}

@@ -1,12 +1,18 @@
 import { X } from "lucide-react";
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useCallback, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { OverlayContainerContext } from "./overlay-container";
 import { Button } from "./button";
 
 export function Modal({ open, onClose, title, description, children }: {
   open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [container, setContainer] = useState<HTMLDialogElement | null>(null);
+  const attachDialog = useCallback((node: HTMLDialogElement | null) => {
+    ref.current = node;
+    setContainer(node);
+  }, []);
   const titleId = useId();
   const descriptionId = useId();
   useEffect(() => {
@@ -17,7 +23,7 @@ export function Modal({ open, onClose, title, description, children }: {
     return () => { dialog.close(); opener?.focus(); };
   }, [open]);
   return createPortal(
-    <dialog ref={ref} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
+    <dialog ref={attachDialog} aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => {
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -30,7 +36,7 @@ export function Modal({ open, onClose, title, description, children }: {
         </div>
         <Button type="button" variant="ghost" size="icon" aria-label="Close" onClick={onClose}><X /></Button>
       </header>
-      {open && children}
+      <OverlayContainerContext.Provider value={container}>{open && children}</OverlayContainerContext.Provider>
     </dialog>, document.body,
   );
 }

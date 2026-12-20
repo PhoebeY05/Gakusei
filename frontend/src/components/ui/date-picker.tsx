@@ -1,3 +1,4 @@
+import { useOverlayContainer } from "./overlay-container";
 import { DayPicker } from "@daypicker/react";
 import * as Popover from "@radix-ui/react-popover";
 import { format, isValid, parseISO } from "date-fns";
@@ -30,6 +31,7 @@ function dateValue(value?: string) {
 export function DatePicker({
   value, onValueChange, className, min, max, disabled, readOnly, ...props
 }: DatePickerProps) {
+  const portalContainer = useOverlayContainer();
   const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState<Date>();
@@ -85,7 +87,7 @@ export function DatePicker({
           </Popover.Trigger>
         </div>
       </Popover.Anchor>
-      <Popover.Portal>
+      <Popover.Portal container={portalContainer}>
         <Popover.Content
           aria-label="Choose date"
           align="start"

@@ -7,6 +7,7 @@ import {
 
 import type { ReactNode } from "react";
 
+import { TransactionNavigation } from "@/components/layout/transaction-navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
 import { DashboardPage } from "@/pages/dashboard-page";
@@ -110,7 +111,7 @@ const routes = PAGES.map((page) => {
     getParentRoute: () => rootRoute,
     path: page.path,
     component: real
-      ? () => <>{real()}</>
+      ? () => <> {["/transactions", "/review", "/recurring"].includes(page.path) && <TransactionNavigation />} {real()}</>
       : () => (
           <PlaceholderPage
             title={page.title}

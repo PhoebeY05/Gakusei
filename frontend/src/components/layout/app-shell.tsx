@@ -1,8 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-    CalendarClock,
     LayoutDashboard,
-    ListChecks,
     Menu,
     Moon,
     PiggyBank,
@@ -33,9 +31,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { to: "/", label: "Dashboard", icon: <LayoutDashboard /> },
   { to: "/transactions", label: "Transactions", icon: <Receipt /> },
-  { to: "/review", label: "Review", icon: <ListChecks /> },
   { to: "/trips", label: "Trips", icon: <Plane /> },
-  { to: "/recurring", label: "Recurring", icon: <CalendarClock /> },
   { to: "/runway", label: "Runway", icon: <TrendingUp /> },
   { to: "/goals", label: "Goals", icon: <PiggyBank /> },
   { to: "/settings", label: "Settings", icon: <Settings /> },
@@ -68,7 +64,7 @@ function NavigationLinks({
   mobile?: boolean;
   onNavigate?: () => void;
 }) {
-  const activePath = pathname === "/trip-planner" ? "/trips" : pathname;
+  const activePath = pathname === "/trip-planner" ? "/trips" : ["/review", "/recurring"].includes(pathname) ? "/transactions" : pathname;
   return (
     <>
       {NAV.map((item) => {
@@ -98,7 +94,7 @@ function NavigationLinks({
           >
             {item.icon}
             <span className="flex-1">{item.label}</span>
-            {item.to === "/review" && pendingReview > 0 && (
+            {item.to === "/transactions" && pendingReview > 0 && (
               <span
                 className={cn(
                   "rounded-full px-1.5 text-xs font-semibold tabular-nums",

@@ -1,4 +1,4 @@
-import { Pencil } from "lucide-react";
+import { EditTransaction } from "./edit-transaction";
 import { useMemo, useState } from "react";
 
 import type { Transaction, TransactionKind } from "@/api/client";
@@ -7,14 +7,11 @@ import {
     useCategories,
     useDeleteTransaction,
     useTransactions,
-    useUpdateTransaction,
 } from "@/api/hooks";
 import { MoneyAmount } from "@/components/money-amount";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { countryName } from "@/lib/geo";
-import { toMinorUnits } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const KIND_OPTIONS: { value: TransactionKind | ""; label: string }[] = [
@@ -37,25 +34,15 @@ export function TransactionsTable() {
     account_id: accountFilter ? Number(accountFilter) : undefined,
     limit: 200,
   });
-  const update = useUpdateTransaction();
   const del = useDeleteTransaction();
 
-  const [editingAmount, setEditingAmount] = useState<number | null>(null);
-  const [amountDraft, setAmountDraft] = useState("");
+  const [editing, setEditing] = useState<Transaction | null>(null);
 
   const accountName = useMemo(() => {
     const map = new Map<number, string>();
     for (const a of accounts.data ?? []) map.set(a.id, a.name);
     return map;
   }, [accounts.data]);
-
-  const categoryOptions = useMemo(
-    () =>
-      (categories.data ?? [])
-        .filter((c) => c.group !== "system" || c.slug === "uncategorised")
-        .map((c) => ({ value: String(c.id), label: c.name })),
-    [categories.data],
-  );
 
   const accountFilterOptions = useMemo(
     () => [
@@ -67,13 +54,6 @@ export function TransactionsTable() {
     ],
     [accounts.data],
   );
-
-  function commitAmount(tx: Transaction) {
-    const minor = toMinorUnits(amountDraft);
-    setEditingAmount(null);
-    if (minor === null || minor === tx.amount_minor) return;
-    update.mutate({ id: tx.id, body: { amount_minor: minor } });
-  }
 
   if (txs.isLoading) {
     return (
@@ -100,6 +80,7 @@ export function TransactionsTable() {
 
   return (
     <div className="space-y-4">
+      {editing && <EditTransaction key={editing.id} tx={editing} onClose={() => setEditing(null)} />}
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <div className="w-full sm:w-52">
           <Select
@@ -214,64 +195,11 @@ export function TransactionsTable() {
                     </span>
                   </td>
                   <td className="px-3 py-2">
-                    {tx.kind === "transfer" ? (
-                      <span className="text-sm text-muted-foreground">—</span>
-                    ) : (
-                      <Select
-                        aria-label="Category"
-                        className="h-8 w-fit min-w-32 max-w-44"
-                        options={[
-                          { value: "", label: "Uncategorised" },
-                          ...categoryOptions,
-                        ]}
-                        value={tx.category_id ? String(tx.category_id) : ""}
-                        onChange={(e) =>
-                          update.mutate({
-                            id: tx.id,
-                            body: {
-                              category_id: e.target.value
-                                ? Number(e.target.value)
-                                : null,
-                            },
-                          })
-                        }
-                      />
-                    )}
+                    {tx.kind === "transfer" ? "—" : categories.data?.find((c) => c.id === tx.category_id)?.name ?? "Uncategorised"}
                   </td>
-                  <td className="px-3 py-2">
-                    {editingAmount === tx.id ? (
-                      <Input
-                        className="h-8 w-28 text-right tabular-nums"
-                        inputMode="decimal"
-                        value={amountDraft}
-                        autoFocus
-                        onChange={(e) => setAmountDraft(e.target.value)}
-                        onBlur={() => commitAmount(tx)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") commitAmount(tx);
-                          if (e.key === "Escape") setEditingAmount(null);
-                        }}
-                      />
-                    ) : (
-                      <button
-                        className="ml-auto block w-full rounded px-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-                        aria-label={`Edit amount for ${tx.merchant ?? tx.raw_description ?? "transaction"}`}
-                        onClick={() => {
-                          setEditingAmount(tx.id);
-                          setAmountDraft(
-                            (tx.amount_minor / 100).toFixed(2),
-                          );
-                        }}
-                        title="Edit amount"
-                      >
-                        <span className="inline-flex items-center justify-end gap-1">
-                          <MoneyAmount tx={tx} />
-                          <Pencil className="size-3 text-muted-foreground" aria-hidden="true" />
-                        </span>
-                      </button>
-                    )}
-                  </td>
+                  <td className="px-3 py-2 text-right"><MoneyAmount tx={tx} /></td>
                   <td className="px-3 py-2 text-right">
+                    <Button variant="ghost" size="sm" onClick={() => setEditing(tx)}>Edit</Button>
                     <Button
                       variant="ghost"
                       size="sm"

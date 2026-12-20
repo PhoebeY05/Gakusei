@@ -1,3 +1,4 @@
+import { useOverlayContainer } from "./overlay-container";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import type { ComponentPropsWithoutRef } from "react";
@@ -37,6 +38,7 @@ export function Select({
   onChange,
   ...triggerProps
 }: Props) {
+  const portalContainer = useOverlayContainer();
   const hasEmptyOption = options.some((option) => option.value === "");
   let emptyOptionValue = "__select_empty_option__";
   while (options.some((option) => option.value === emptyOptionValue)) {
@@ -82,7 +84,7 @@ export function Select({
           />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
-      <SelectPrimitive.Portal>
+      <SelectPrimitive.Portal container={portalContainer}>
         <SelectPrimitive.Content
           position="popper"
           sideOffset={6}
