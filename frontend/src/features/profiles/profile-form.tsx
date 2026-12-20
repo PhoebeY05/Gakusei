@@ -193,9 +193,9 @@ export function ProfileForm() {
       </CardHeader>
       <CardContent>
         {activeProfile.isLoading ? (
-          <div className="h-48 animate-pulse rounded-md bg-muted" />
+          <div className="h-48 rounded-md bg-muted" />
         ) : activeProfile.isError ? (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-danger-foreground">
             {activeProfile.error.message}
           </p>
         ) : activeProfile.data ? (
@@ -205,8 +205,8 @@ export function ProfileForm() {
               values={values}
               onChange={(field, value) => change(setValues, field, value)}
             />
-            {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-            {saved && <p role="status" className="text-sm text-success">Profile saved.</p>}
+            {error && <p role="alert" className="text-sm text-danger-foreground">{error}</p>}
+            {saved && <p role="status" className="text-sm text-success-foreground">Profile saved.</p>}
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={updateProfile.isPending}>
                 {updateProfile.isPending ? "Saving…" : "Save profile settings"}
@@ -229,7 +229,7 @@ export function ProfileForm() {
             </div>
           </form>
         ) : (
-          <p role="alert" className="text-sm text-danger">No active profile found.</p>
+          <p role="alert" className="text-sm text-danger-foreground">No active profile found.</p>
         )}
       </CardContent>
       <Sheet
@@ -244,7 +244,7 @@ export function ProfileForm() {
             values={createValues}
             onChange={(field, value) => change(setCreateValues, field, value)}
           />
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && <p role="alert" className="text-sm text-danger-foreground">{error}</p>}
           <Button type="submit" disabled={createProfile.isPending}>
             {createProfile.isPending ? "Creating…" : "Add profile"}
           </Button>

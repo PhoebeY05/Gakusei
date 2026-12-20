@@ -32,10 +32,10 @@ export function GoalsPage() {
       : 0;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="page-container page-container--reading space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="page-title">Goals</h1>
+        <p className="page-description mt-1">
           Your emergency fund and other savings goals.
         </p>
       </div>

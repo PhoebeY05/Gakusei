@@ -10,12 +10,9 @@ import { cn } from "@/lib/utils";
 // Foreground uses a darkened/lightened status colour so text on the tinted
 // background meets WCAG AA (>= 4.5:1) in both light and dark themes.
 const STATUS_STYLE: Record<string, string> = {
-  imported:
-    "bg-success/15 text-[oklch(0.42_0.13_150)] dark:text-[oklch(0.82_0.15_150)]",
-  partial:
-    "bg-warning/20 text-[oklch(0.45_0.12_75)] dark:text-[oklch(0.85_0.14_75)]",
-  failed:
-    "bg-danger/15 text-[oklch(0.48_0.19_25)] dark:text-[oklch(0.78_0.17_25)]",
+  imported: "bg-success-surface text-success-foreground",
+  partial: "bg-warning-surface text-warning-foreground",
+  failed: "bg-danger-surface text-danger-foreground",
   duplicate: "bg-muted text-foreground",
   pending: "bg-muted text-foreground",
 };
@@ -161,7 +158,7 @@ export function ImportPanel() {
           Recent imports
         </h2>
         {imports.isLoading ? (
-          <div className="h-24 animate-pulse rounded-md bg-muted" />
+          <div className="h-24 rounded-md bg-muted" />
         ) : (imports.data ?? []).length === 0 ? (
           <p className="text-sm text-muted-foreground">No imports yet.</p>
         ) : (

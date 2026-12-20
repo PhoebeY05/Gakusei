@@ -19,8 +19,8 @@ import { formatMoney } from "@/lib/money";
 
 // Darker/lighter oklch danger + warning foregrounds so status text meets
 // WCAG AA on the card background in both themes (mirrors imports-page STATUS_STYLE).
-const DANGER_TEXT = "text-[oklch(0.48_0.19_25)] dark:text-[oklch(0.78_0.17_25)]";
-const WARNING_TEXT = "text-[oklch(0.45_0.12_75)] dark:text-[oklch(0.85_0.14_75)]";
+const DANGER_TEXT = "text-danger-foreground";
+const WARNING_TEXT = "text-warning-foreground";
 
 const SCOPE_OPTIONS: { value: ReportScope; label: string }[] = [
   { value: "trip", label: "Whole trip" },
@@ -165,8 +165,8 @@ export function ReportExport() {
             </p>
           ) : preview.isLoading || preview.isFetching ? (
             <div className="space-y-2">
-              <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-              <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-1/2 rounded bg-muted" />
+              <div className="h-4 w-2/3 rounded bg-muted" />
             </div>
           ) : preview.isError ? (
             <p className={`text-sm ${DANGER_TEXT}`} role="alert">

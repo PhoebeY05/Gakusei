@@ -59,11 +59,11 @@ export function MoneyAmount({ tx, className, showSecondary = true }: Props) {
     <div className={cn("text-right tabular-nums", className)} title={title}>
       <div className="font-medium">{original}</div>
       {reporting.length > 0 ? (
-        <div className="text-xs text-muted-foreground">
+        <div className="type-meta text-muted-foreground">
           {reporting.join(" · ")}
         </div>
       ) : tx.amount_eur_minor == null && tx.currency !== "EUR" ? (
-        <div className="text-xs text-muted-foreground italic">converting…</div>
+        <div className="type-meta text-muted-foreground italic">converting…</div>
       ) : null}
     </div>
   );

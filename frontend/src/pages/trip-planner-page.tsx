@@ -13,10 +13,9 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
-import { useCountUp } from "@/lib/count-up";
 import { formatMoney } from "@/lib/money";
 
-const WARNING_TEXT = "text-[oklch(0.45_0.12_75)] dark:text-[oklch(0.85_0.14_75)]";
+const WARNING_TEXT = "text-warning-foreground";
 
 // Trip-length options (nights). Dropdown-first per DESIGN.md.
 const NIGHT_OPTIONS = Array.from({ length: 14 }, (_, i) => {
@@ -51,8 +50,7 @@ function sourceNote(indexSource: string, weight: number): string {
 }
 
 function CountTotal({ value }: { value: number }) {
-  const display = useCountUp(value);
-  return <span className="tabular-nums">{eur(display)}</span>;
+  return <span className="tabular-nums">{eur(value)}</span>;
 }
 
 function Result({ r }: { r: TripRecommendOut }) {
@@ -136,10 +134,10 @@ export function TripPlannerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="page-container page-container--reading space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Trip planner</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="page-title">Trip planner</h1>
+        <p className="page-description mt-1">
           Pick a destination and length to get a recommended budget, broken down
           by category.
         </p>

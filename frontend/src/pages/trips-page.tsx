@@ -37,7 +37,7 @@ function PeriodRow({
         style={{
           backgroundColor: period.is_base
             ? "var(--color-muted)"
-            : "color-mix(in oklch, var(--color-primary) 18%, transparent)",
+            : "var(--color-accent)",
         }}
         aria-hidden
       >
@@ -99,26 +99,26 @@ export function TripsPage() {
   const periods = locations.data ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-end justify-between gap-4">
+    <div className="page-container page-container--reading space-y-6">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Trips</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="page-title">Trips</h1>
+          <p className="page-description mt-1">
             Weekend and short trips that override your Dublin base. Expenses on
             these dates are tagged with the trip's country.
           </p>
         </div>
-        <Button onClick={openAdd}>Add trip</Button>
+        <Button className="w-full sm:w-auto" onClick={openAdd}>Add trip</Button>
       </div>
 
       {locations.isLoading ? (
         <div className="space-y-2" aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-16 animate-pulse rounded-md bg-muted" />
+            <div key={i} className="h-16 rounded-md bg-muted" />
           ))}
         </div>
       ) : locations.isError ? (
-        <div className="rounded-md border border-danger/40 bg-danger/5 p-4 text-sm">
+        <div className="rounded-md border border-danger/40 bg-danger-surface p-4 text-sm text-danger-foreground">
           Could not load trips.{" "}
           <button className="underline" onClick={() => locations.refetch()}>
             Retry
@@ -127,16 +127,26 @@ export function TripsPage() {
       ) : (
         <Card>
           <CardContent className="divide-y divide-border pt-5">
-            {periods.map((p) => (
-              <PeriodRow
-                key={p.id}
-                period={p}
-                onEdit={() => openEdit(p)}
-                onDelete={() => {
-                  if (confirm(`Delete trip "${p.name}"?`)) del.mutate(p.id);
-                }}
-              />
-            ))}
+            {periods.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 py-10 text-center">
+                <Plane className="size-6 text-muted-foreground" />
+                <p className="font-medium">No trips yet</p>
+                <p className="text-sm text-muted-foreground">
+                  Add a trip to keep its dates and spending together.
+                </p>
+              </div>
+            ) : (
+              periods.map((p) => (
+                <PeriodRow
+                  key={p.id}
+                  period={p}
+                  onEdit={() => openEdit(p)}
+                  onDelete={() => {
+                    if (confirm(`Delete trip "${p.name}"?`)) del.mutate(p.id);
+                  }}
+                />
+              ))
+            )}
           </CardContent>
         </Card>
       )}

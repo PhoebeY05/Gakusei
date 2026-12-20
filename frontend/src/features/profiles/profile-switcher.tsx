@@ -8,7 +8,7 @@ export function ProfileSwitcher() {
 
   if (profiles.isError || active.isError) {
     return (
-      <span role="alert" className="text-xs text-danger">
+      <span role="alert" className="text-xs text-danger-foreground">
         Could not load profiles
       </span>
     );
@@ -18,7 +18,7 @@ export function ProfileSwitcher() {
   }
 
   return (
-    <div className="w-44">
+    <div className="w-full">
       <label className="sr-only" htmlFor="active-profile-switcher">
         Active trip profile
       </label>

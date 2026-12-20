@@ -183,7 +183,7 @@ export function TripDialog({ open, onClose, editing }: Props) {
         </div>
 
         {error && (
-          <p className="text-sm text-danger" role="alert">
+          <p className="text-sm text-danger-foreground" role="alert">
             {error}
           </p>
         )}

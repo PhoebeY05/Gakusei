@@ -63,7 +63,7 @@ export function Sheet({
       <div
         ref={panelRef}
         className={cn(
-          "relative z-10 flex flex-col bg-card shadow-xl",
+          "relative z-10 flex flex-col bg-card shadow-sheet",
           side === "right"
             ? "ml-auto h-full w-full max-w-md border-l border-border"
             : "mt-auto max-h-[90vh] w-full rounded-t-xl border-t border-border",

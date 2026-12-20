@@ -25,8 +25,8 @@ export function Select({
     <div className="relative">
       <select
         className={cn(
-          "h-9 w-full appearance-none rounded-md border border-input bg-background px-3 pr-9 text-sm",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          "ui-control h-10 w-full appearance-none rounded-md border border-input bg-card px-3 pr-9 text-base md:text-sm",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           "disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
@@ -43,7 +43,10 @@ export function Select({
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <ChevronDown
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+      />
     </div>
   );
 }

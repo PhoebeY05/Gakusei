@@ -10,19 +10,19 @@ export function TransactionsPage() {
   const quickAdd = useQuickAdd();
   const [importOpen, setImportOpen] = useState(false);
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex items-end justify-between gap-4">
+    <div className="page-container page-container--wide space-y-6">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="page-title">Transactions</h1>
+          <p className="page-description mt-1">
             Every expense, income and transfer across all accounts.
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setImportOpen(true)}>
+        <div className="page-header-actions">
+          <Button className="flex-1 sm:flex-none" variant="outline" onClick={() => setImportOpen(true)}>
             Import
           </Button>
-          <Button onClick={quickAdd.open}>Add transaction</Button>
+          <Button className="flex-1 sm:flex-none" onClick={quickAdd.open}>Add transaction</Button>
         </div>
       </div>
       <TransactionsTable />

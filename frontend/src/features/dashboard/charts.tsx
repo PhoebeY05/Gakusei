@@ -28,6 +28,14 @@ const COUNTRY_COLORS = [
   "var(--color-cat-emergency)",
 ];
 
+function countryColor(country: string): string {
+  const index = [...country].reduce(
+    (hash, character) => (hash * 31 + character.charCodeAt(0)) % COUNTRY_COLORS.length,
+    0,
+  );
+  return COUNTRY_COLORS[index];
+}
+
 function eur(minor: number): string {
   return formatMoney(minor, "EUR");
 }
@@ -49,8 +57,9 @@ export function CategoryBudgetChart({
     color: catColor(d.color_token),
   }));
   return (
-    <ResponsiveContainer width="100%" height={Math.max(160, rows.length * 44)}>
-      <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 16 }}>
+    <div className="chart-reveal">
+      <ResponsiveContainer width="100%" height={Math.max(160, rows.length * 44)}>
+        <BarChart data={rows} layout="vertical" margin={{ left: 8, right: 16 }}>
         <XAxis type="number" hide />
         <YAxis
           type="category"
@@ -70,13 +79,14 @@ export function CategoryBudgetChart({
           }}
           formatter={(v: number) => eur(Math.round(v * 100))}
         />
-        <Bar dataKey="spent" radius={[0, 4, 4, 0]} barSize={16}>
+        <Bar dataKey="spent" radius={[0, 4, 4, 0]} barSize={16} isAnimationActive={false}>
           {rows.map((r, i) => (
             <Cell key={i} fill={r.color} />
           ))}
         </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
@@ -92,8 +102,9 @@ export function CountryPie({
     return <p className="text-sm text-muted-foreground">No spending yet.</p>;
   }
   return (
-    <ResponsiveContainer width="100%" height={200}>
-      <PieChart>
+    <div className="chart-reveal">
+      <ResponsiveContainer width="100%" height={200}>
+        <PieChart>
         <Pie
           data={rows}
           dataKey="value"
@@ -101,9 +112,10 @@ export function CountryPie({
           innerRadius={50}
           outerRadius={80}
           paddingAngle={2}
+          isAnimationActive={false}
         >
-          {rows.map((_, i) => (
-            <Cell key={i} fill={COUNTRY_COLORS[i % COUNTRY_COLORS.length]} />
+          {rows.map((row) => (
+            <Cell key={row.name} fill={countryColor(row.name)} />
           ))}
         </Pie>
         <Tooltip
@@ -115,8 +127,9 @@ export function CountryPie({
           }}
           formatter={(v: number) => eur(Math.round(v * 100))}
         />
-      </PieChart>
-    </ResponsiveContainer>
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
@@ -129,9 +142,13 @@ export function WeeklyTrendChart({
     week: d.week.replace(/^\d+-/, ""),
     spent: d.spent_eur_minor / 100,
   }));
+  if (rows.every((row) => row.spent === 0)) {
+    return <p className="text-sm text-muted-foreground">No spending in this period yet.</p>;
+  }
   return (
-    <ResponsiveContainer width="100%" height={180}>
-      <LineChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
+    <div className="chart-reveal">
+      <ResponsiveContainer width="100%" height={180}>
+        <LineChart data={rows} margin={{ left: 0, right: 8, top: 8 }}>
         <XAxis
           dataKey="week"
           tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
@@ -154,8 +171,10 @@ export function WeeklyTrendChart({
           stroke="var(--color-primary)"
           strokeWidth={2}
           dot={false}
+          isAnimationActive={false}
         />
-      </LineChart>
-    </ResponsiveContainer>
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
   );
 }

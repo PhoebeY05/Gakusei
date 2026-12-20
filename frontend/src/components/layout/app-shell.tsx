@@ -63,19 +63,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex h-full">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-border bg-card/50 p-3 md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r border-sidebar-hover/50 bg-sidebar p-4 text-sidebar-foreground md:flex">
         <div className="flex items-center gap-2 px-2 py-3">
-          <div className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+          <div className="flex size-8 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-accent-foreground">
             <PiggyBank className="size-5" />
           </div>
           <div className="leading-tight">
             <p className="text-sm font-semibold">Budget Tracker</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-sidebar-muted-foreground">
               {activeProfile.data?.name ?? "Trip profile"}
             </p>
           </div>
         </div>
-        <nav className="mt-2 flex flex-1 flex-col gap-0.5">
+        <nav className="mt-3 flex flex-1 flex-col gap-1">
           {NAV.map((item) => {
             const active =
               item.to === "/"
@@ -86,16 +86,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors [&_svg]:size-4",
+                  "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-[120ms] ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar [&_svg]:size-4",
                   active
-                    ? "bg-accent text-accent-foreground"
-                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                    ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
+                    : "text-sidebar-muted-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground",
                 )}
               >
                 {item.icon}
                 <span className="flex-1">{item.label}</span>
                 {item.to === "/review" && pendingReview > 0 && (
-                  <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums">
+                  <span className="rounded-full bg-sidebar-accent px-1.5 text-xs font-semibold text-sidebar-accent-foreground tabular-nums">
                     {pendingReview}
                   </span>
                 )}
@@ -106,19 +106,23 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b border-border px-4 md:px-6">
-          <div className="md:hidden flex items-center gap-2">
-            <PiggyBank className="size-5 text-primary" />
-            <span className="text-sm font-semibold">Budget Tracker</span>
+        <header className="flex min-h-14 items-center justify-between gap-2 border-b border-border bg-card px-4 py-2 md:h-14 md:px-6 md:py-0 lg:px-8">
+          <div className="flex min-w-0 items-center gap-2 md:hidden">
+            <PiggyBank className="size-5 shrink-0 text-primary" />
+            <span className="truncate text-sm font-semibold">Budget Tracker</span>
           </div>
           <div className="hidden md:block" />
-          <div className="flex items-center gap-2">
-            <ProfileSwitcher />
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="header-profile-switcher">
+              <ProfileSwitcher />
+            </div>
             <ThemeToggle />
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-auto p-4 md:p-6">
-          {children}
+        <main className="min-h-0 flex-1 overflow-auto bg-background p-4 md:p-6 lg:px-8 lg:py-7">
+          <div key={pathname} className="route-content min-h-full">
+            {children}
+          </div>
         </main>
       </div>
     </div>

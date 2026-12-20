@@ -206,7 +206,7 @@ export function QuickAdd({ open, onClose }: Props) {
         </div>
 
         {error && (
-          <p id="qa-error" className="text-sm text-danger" role="alert">
+          <p id="qa-error" className="text-sm text-danger-foreground" role="alert">
             {error}
           </p>
         )}

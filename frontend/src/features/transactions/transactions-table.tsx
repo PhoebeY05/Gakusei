@@ -69,7 +69,7 @@ export function TransactionsTable() {
     return (
       <div className="space-y-2" aria-busy="true">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="h-12 animate-pulse rounded-md bg-muted" />
+          <div key={i} className="h-12 rounded-md bg-muted" />
         ))}
       </div>
     );
@@ -77,7 +77,7 @@ export function TransactionsTable() {
 
   if (txs.isError) {
     return (
-      <div className="rounded-md border border-danger/40 bg-danger/5 p-4 text-sm">
+      <div className="rounded-md border border-danger/40 bg-danger-surface p-4 text-sm text-danger-foreground">
         Could not load transactions.{" "}
         <button className="underline" onClick={() => txs.refetch()}>
           Retry
@@ -129,9 +129,14 @@ export function TransactionsTable() {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+        <div
+          className="overflow-x-auto rounded-lg border border-border bg-card"
+          role="region"
+          aria-label="Transactions table"
+          tabIndex={0}
+        >
+          <table className="w-full min-w-[900px] text-sm">
+            <thead className="bg-muted text-left text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 font-medium">Date</th>
                 <th className="px-4 py-2.5 font-medium">Merchant</th>
@@ -147,14 +152,14 @@ export function TransactionsTable() {
                 <tr
                   key={tx.id}
                   className={cn(
-                    "border-t border-border",
+                    "border-t border-border transition-colors duration-[120ms] hover:bg-accent/40",
                     tx.is_excluded && "opacity-50",
                   )}
                 >
-                  <td className="whitespace-nowrap px-4 py-2.5 tabular-nums text-muted-foreground">
+                  <td className="whitespace-nowrap px-3 py-2 tabular-nums text-muted-foreground">
                     {tx.occurred_on}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-2">
                     <span className="flex items-center gap-2">
                       {tx.merchant ?? (
                         <span className="text-muted-foreground">
@@ -171,15 +176,15 @@ export function TransactionsTable() {
                       )}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5 text-muted-foreground">
+                  <td className="px-3 py-2 text-muted-foreground">
                     {accountName.get(tx.account_id) ?? tx.account_id}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-2">
                     <span className="inline-flex items-center gap-1.5">
                       {countryName(tx.country)}
                       {tx.review_reasons.includes("ambiguous_country") && (
                         <span
-                          className="rounded bg-warning/20 px-1 text-xs text-warning"
+                          className="rounded bg-warning-surface px-1 text-xs text-warning-foreground"
                           title="This day crossed a border — confirm in Review"
                         >
                           ?
@@ -187,7 +192,7 @@ export function TransactionsTable() {
                       )}
                     </span>
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-2">
                     {tx.kind === "transfer" ? (
                       <span className="text-sm text-muted-foreground">—</span>
                     ) : (
@@ -212,7 +217,7 @@ export function TransactionsTable() {
                       />
                     )}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="px-3 py-2">
                     {editingAmount === tx.id ? (
                       <Input
                         className="h-8 w-28 text-right tabular-nums"
@@ -228,7 +233,7 @@ export function TransactionsTable() {
                       />
                     ) : (
                       <button
-                        className="ml-auto block w-full rounded px-1 hover:bg-accent"
+                        className="ml-auto block w-full rounded px-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                         onClick={() => {
                           setEditingAmount(tx.id);
                           setAmountDraft(
@@ -241,7 +246,7 @@ export function TransactionsTable() {
                       </button>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 text-right">
+                  <td className="px-3 py-2 text-right">
                     <Button
                       variant="ghost"
                       size="sm"

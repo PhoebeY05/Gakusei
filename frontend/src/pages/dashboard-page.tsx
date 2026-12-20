@@ -20,7 +20,7 @@ import { countryName } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-const DANGER_TEXT = "text-[oklch(0.48_0.19_25)] dark:text-[oklch(0.78_0.17_25)]";
+const DANGER_TEXT = "text-danger-foreground";
 
 function eur(minor: number) {
   return formatMoney(minor, "EUR");
@@ -33,15 +33,15 @@ function HeadlineTotal({ data }: { data: Dashboard }) {
     year: "numeric",
   });
   return (
-    <Card>
+    <Card className="border-transparent bg-accent text-accent-foreground">
       <CardHeader>
-        <CardTitle as="h2" className="text-muted-foreground text-sm font-medium">
+        <CardTitle as="h2" className="text-sm font-medium text-accent-foreground/80">
           Spent in {monthName}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-4xl font-semibold tabular-nums">{eur(animated)}</p>
-        <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+        <p className="metric-amount tabular-nums">{eur(animated)}</p>
+        <p className="type-meta mt-1 text-accent-foreground/80 tabular-nums">
           {formatMoney(data.total.spent_sgd_minor, "SGD")}
         </p>
       </CardContent>
@@ -90,7 +90,7 @@ function CategoryBudgets({ data }: { data: Dashboard }) {
                 })}
             </div>
             {overBudget.length > 0 && (
-              <p className={cn("rounded-md bg-danger/10 px-3 py-2 text-sm", DANGER_TEXT)}>
+              <p className="rounded-md bg-danger-surface px-3 py-2 text-sm text-danger-foreground">
                 Over budget: {overBudget.map((c) => c.category_name).join(", ")}
               </p>
             )}
@@ -117,24 +117,29 @@ function BaseVsTrips({ data }: { data: Dashboard }) {
             style={{ width: `${(base / total) * 100}%` }}
           />
           <div
-            className="bg-cat-social"
+            className="bg-chart-trip"
             style={{ width: `${(trips / total) * 100}%` }}
           />
         </div>
-        <div className="flex justify-between text-sm">
-          <span>
-            <span className="mr-1 inline-block size-2 rounded-full bg-primary align-middle" />
-            Dublin base
-            <span className="ml-2 tabular-nums text-muted-foreground">
+        <div className="grid gap-2 text-sm sm:grid-cols-2">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <span className="size-2 shrink-0 rounded-full bg-primary" />
+              <span className="truncate">Dublin base</span>
+            </span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">
               {eur(base)}
             </span>
-          </span>
-          <span>
-            Trips
-            <span className="ml-2 tabular-nums text-muted-foreground">
+          </div>
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <span className="size-2 shrink-0 rounded-full bg-chart-trip" />
+              <span>Trips</span>
+            </span>
+            <span className="shrink-0 tabular-nums text-muted-foreground">
               {eur(trips)}
             </span>
-          </span>
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -197,7 +202,7 @@ function ForecastWarning({ month }: { month: string }) {
   const over = (forecast.data?.categories ?? []).filter((c) => c.over_budget);
   if (over.length === 0) return null;
   return (
-    <div className="rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm">
+    <div className="rounded-md border border-warning/40 bg-warning-surface px-4 py-3 text-sm text-warning-foreground">
       <span className="font-medium">Heads up:</span>{" "}
       {over
         .map(
@@ -216,14 +221,14 @@ export function DashboardPage() {
   const dash = useDashboard(month || undefined);
 
   const header = (
-    <div className="flex items-end justify-between gap-4">
+    <div className="page-header">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="page-title">Dashboard</h1>
+        <p className="page-description mt-1">
           Your spending, budgets and savings at a glance.
         </p>
       </div>
-      <div className="w-44">
+      <div className="w-full sm:w-44">
         <Select
           aria-label="Month"
           options={MONTH_OPTIONS}
@@ -236,11 +241,11 @@ export function DashboardPage() {
 
   if (dash.isLoading) {
     return (
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="page-container page-container--wide space-y-6">
         {header}
         <div className="grid gap-4 md:grid-cols-3" aria-busy="true">
           {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-40 animate-pulse rounded-lg bg-muted" />
+            <div key={i} className="h-40 rounded-lg bg-muted" />
           ))}
         </div>
       </div>
@@ -248,9 +253,9 @@ export function DashboardPage() {
   }
   if (dash.isError || !dash.data) {
     return (
-      <div className="mx-auto max-w-5xl space-y-6">
+      <div className="page-container page-container--wide space-y-6">
         {header}
-        <div className="rounded-md border border-danger/40 bg-danger/5 p-4 text-sm">
+        <div className="rounded-md border border-danger/40 bg-danger-surface p-4 text-sm text-danger-foreground">
           Could not load the dashboard.{" "}
           <button className="underline" onClick={() => dash.refetch()}>
             Retry
@@ -263,12 +268,12 @@ export function DashboardPage() {
   const data = dash.data;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="page-container page-container--wide space-y-6">
       {header}
 
       <ForecastWarning month={month} />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <HeadlineTotal data={data} />
         <BaseVsTrips data={data} />
         <EmergencyFund data={data} />
@@ -296,7 +301,7 @@ export function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <Card className="md:col-span-2">
           <CardHeader>
             <CardTitle as="h2" className="flex items-center gap-2">

@@ -16,9 +16,9 @@ import { Label } from "@/components/ui/label";
 import { formatMoney, toMinorUnits } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-const DANGER_TEXT = "text-[oklch(0.48_0.19_25)] dark:text-[oklch(0.78_0.17_25)]";
-const WARNING_TEXT = "text-[oklch(0.45_0.12_75)] dark:text-[oklch(0.85_0.14_75)]";
-const SUCCESS_TEXT = "text-[oklch(0.42_0.13_150)] dark:text-[oklch(0.82_0.15_150)]";
+const DANGER_TEXT = "text-danger-foreground";
+const WARNING_TEXT = "text-warning-foreground";
+const SUCCESS_TEXT = "text-success-foreground";
 
 function eur(minor: number) {
   return formatMoney(minor, "EUR");
@@ -108,7 +108,7 @@ function Result({ r }: { r: Runway }) {
             to stay above your buffer.
           </div>
         ) : (
-          <div className={cn("mt-4 rounded-md bg-success/10 px-4 py-3 text-sm", SUCCESS_TEXT)}>
+          <div className={cn("mt-4 rounded-md bg-success-surface px-4 py-3 text-sm", SUCCESS_TEXT)}>
             No transfer needed — you're projected to stay above your buffer.
           </div>
         )}
@@ -165,10 +165,10 @@ export function RunwayPage() {
   }, [inferredEndDate, run, selectedEndDate]);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="page-container page-container--reading space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Runway</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="page-title">Runway</h1>
+        <p className="page-description mt-1">
           See if your money will last to the date you choose, and how much to
           transfer from Singapore.
         </p>

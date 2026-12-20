@@ -42,7 +42,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
       <Button
         onClick={() => setOpen(true)}
         size="icon"
-        className="fixed bottom-6 right-6 z-40 size-12 rounded-full shadow-lg"
+        className="fixed bottom-6 right-6 z-40 size-12 rounded-full shadow-popover"
         aria-label="Add a transaction (Cmd+K)"
       >
         <Plus className="size-5" />

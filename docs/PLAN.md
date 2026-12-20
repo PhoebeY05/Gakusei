@@ -544,4 +544,10 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   backend `163 passed, 5 skipped`; frontend `33 passed`; `npx tsc --noEmit` and production
   build pass (existing Recharts chunk-size warning). Verified live on Transactions, Runway,
   and Settings; Impeccable detector returned `[]` for all three routes.
-- Task 16 next (design revamp: cohesive visual pass across all pages before final hardening).
+- Task 16 complete: presentation-only Field Ledger redesign with the user-selected
+  Blue hour palette, shared OKLCH tokens, locally bundled Source Sans 3/Source Serif 4,
+  consistent page/control styling, and reduced-motion-aware reveals. All nine routes
+  were verified in light and dark at 1440, 1024, 390, and 320px with no page overflow
+  or console errors; Impeccable detector returned `[]` for every route at those
+  viewports. Frontend tests: `33 passed`; production build passes (existing Recharts
+  chunk-size warning). Task 17 (hardening, polish, and end-to-end verification) is next.

@@ -6,7 +6,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "rounded-lg border border-border bg-card text-card-foreground shadow-sm",
+        "rounded-lg border border-border bg-card text-card-foreground shadow-card",
         className,
       )}
       {...props}
@@ -32,7 +32,10 @@ export function CardTitle({ className, as = "h2", ...props }: CardTitleProps) {
   const Tag = as;
   return (
     <Tag
-      className={cn("font-semibold leading-none tracking-tight", className)}
+      className={cn(
+        "font-sans text-base font-semibold leading-6 tracking-tight",
+        className,
+      )}
       {...props}
     />
   );

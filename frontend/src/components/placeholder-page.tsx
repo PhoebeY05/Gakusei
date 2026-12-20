@@ -18,10 +18,10 @@ type Props = {
  */
 export function PlaceholderPage({ title, description, plannedFor }: Props) {
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="page-container page-container--wide space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <h1 className="page-title">{title}</h1>
+        <p className="page-description mt-1">{description}</p>
       </div>
       <Card>
         <CardHeader>
@@ -36,7 +36,7 @@ export function PlaceholderPage({ title, description, plannedFor }: Props) {
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="h-24 animate-pulse rounded-md bg-muted"
+                className="h-24 rounded-md bg-muted"
                 aria-hidden
               />
             ))}

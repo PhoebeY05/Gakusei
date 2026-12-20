@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
 
 const STATUS_STYLE: Record<string, string> = {
   expected: "bg-muted text-muted-foreground",
-  matched: "bg-success/15 text-[oklch(0.42_0.13_150)] dark:text-[oklch(0.82_0.15_150)]",
-  paid: "bg-success/15 text-[oklch(0.42_0.13_150)] dark:text-[oklch(0.82_0.15_150)]",
-  missed: "bg-danger/15 text-[oklch(0.48_0.19_25)] dark:text-[oklch(0.78_0.17_25)]",
+  matched: "bg-success-surface text-success-foreground",
+  paid: "bg-success-surface text-success-foreground",
+  missed: "bg-danger-surface text-danger-foreground",
   skipped: "bg-muted text-muted-foreground",
 };
 
@@ -119,20 +119,20 @@ export function RecurringPage() {
   const templates = recurring.data ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex items-end justify-between gap-4">
+    <div className="page-container page-container--reading space-y-6">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Recurring</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="page-title">Recurring</h1>
+          <p className="page-description mt-1">
             Rent and other repeating costs, matched to real payments as they
             import.
           </p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>Add recurring</Button>
+        <Button className="w-full sm:w-auto" onClick={() => setDialogOpen(true)}>Add recurring</Button>
       </div>
 
       {recurring.isLoading ? (
-        <div className="h-32 animate-pulse rounded-md bg-muted" />
+        <div className="h-32 rounded-md bg-muted" />
       ) : templates.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-12 text-center">
           <CalendarClock className="size-6 text-muted-foreground" />

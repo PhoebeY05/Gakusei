@@ -219,19 +219,19 @@ export function CategoryEditor() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        {error && <p role="alert" className="text-sm text-danger-foreground">{error}</p>}
         {categories.isError && (
-          <p role="alert" className="text-sm text-danger">
+          <p role="alert" className="text-sm text-danger-foreground">
             {categories.error.message}
           </p>
         )}
         {rules.isError && (
-          <p role="alert" className="text-sm text-danger">{rules.error.message}</p>
+          <p role="alert" className="text-sm text-danger-foreground">{rules.error.message}</p>
         )}
         <section aria-labelledby="category-list-heading" className="space-y-4">
           <h3 id="category-list-heading" className="font-medium">Categories</h3>
           {categories.isLoading ? (
-            <div className="h-24 animate-pulse rounded-md bg-muted" />
+            <div className="h-24 rounded-md bg-muted" />
           ) : (
             <div className="space-y-3">
               {categoryRows.map((category, index) => {
@@ -372,7 +372,7 @@ export function CategoryEditor() {
             </p>
           </div>
           {rules.isLoading ? (
-            <div className="h-24 animate-pulse rounded-md bg-muted" />
+            <div className="h-24 rounded-md bg-muted" />
           ) : (
             <div className="space-y-3">
               {ruleRows.length === 0 ? (

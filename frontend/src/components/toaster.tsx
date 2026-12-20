@@ -23,9 +23,9 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const ICONS: Record<Severity, ReactNode> = {
   info: <Info className="size-4 text-primary" />,
-  success: <CheckCircle2 className="size-4 text-success" />,
-  warning: <TriangleAlert className="size-4 text-warning" />,
-  error: <XCircle className="size-4 text-danger" />,
+  success: <CheckCircle2 className="size-4 text-success-foreground" />,
+  warning: <TriangleAlert className="size-4 text-warning-foreground" />,
+  error: <XCircle className="size-4 text-danger-foreground" />,
 };
 
 /**
@@ -84,7 +84,7 @@ export function Toaster({ children }: { children: ReactNode }) {
           <div
             key={t.id}
             className={cn(
-              "pointer-events-auto flex items-start gap-3 rounded-lg border border-border bg-card p-3 shadow-lg",
+              "pointer-events-auto flex items-start gap-3 rounded-lg border border-border bg-card p-3 shadow-popover",
             )}
             role="status"
           >

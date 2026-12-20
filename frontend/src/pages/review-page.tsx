@@ -31,7 +31,7 @@ function ReasonBadges({ reasons }: { reasons: string[] }) {
       {reasons.map((r) => (
         <span
           key={r}
-          className="rounded bg-warning/20 px-2 py-0.5 text-xs font-medium text-[oklch(0.45_0.12_75)] dark:text-[oklch(0.85_0.14_75)]"
+          className="rounded bg-warning-surface px-2 py-0.5 text-xs font-medium text-warning-foreground"
         >
           {REASON_LABEL[r] ?? r}
         </span>
@@ -61,8 +61,7 @@ function ReviewCard({
   return (
     <Card
       className={cn(
-        "transition-shadow",
-        active && "ring-2 ring-ring",
+        active && "border-primary/50 bg-accent/40",
       )}
     >
       <CardContent className="space-y-3 p-4">
@@ -207,15 +206,15 @@ export function ReviewPage() {
   }, [items, activeIndex, spendingCats, dismiss, resolveCategory]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6" ref={containerRef}>
-      <div className="flex items-end justify-between gap-4">
+    <div className="page-container page-container--reading space-y-6" ref={containerRef}>
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Review</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h1 className="page-title">Review</h1>
+          <p className="page-description mt-1">
             Confirm the transactions the importer was unsure about.
           </p>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setShowHelp((s) => !s)}>
+        <Button className="w-full sm:w-auto" variant="ghost" size="sm" onClick={() => setShowHelp((s) => !s)}>
           <Keyboard className="mr-1" /> Shortcuts
         </Button>
       </div>
@@ -250,12 +249,12 @@ export function ReviewPage() {
       {review.isLoading ? (
         <div className="space-y-2" aria-busy="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-28 animate-pulse rounded-md bg-muted" />
+            <div key={i} className="h-28 rounded-md bg-muted" />
           ))}
         </div>
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-12 text-center">
-          <Check className="size-6 text-success" />
+          <Check className="size-6 text-success-foreground" />
           <p className="font-medium">Nothing to review</p>
           <p className="text-sm text-muted-foreground">
             Imported transactions the app is unsure about will show up here.

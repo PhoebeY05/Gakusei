@@ -4,10 +4,10 @@ import { ReportExport } from "@/features/report/report-export";
 
 export function SettingsPage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="page-container page-container--reading space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h1 className="page-title">Settings</h1>
+        <p className="page-description mt-1">
           Manage trip profiles, watched folders, shared categories, and reports.
         </p>
       </div>
