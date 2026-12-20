@@ -13,6 +13,7 @@ vi.mock("@/api/client", async (importOriginal) => {
     ...actual,
     api: {
       listAccounts: vi.fn(),
+      createBankAccount: vi.fn(),
       listCategories: vi.fn(),
       createTransaction: vi.fn(),
     },
@@ -103,6 +104,57 @@ describe("QuickAdd", () => {
       amount_minor: 450,
     });
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("creates a non-cash transaction against the selected bank account", async () => {
+    mockedApi.listAccounts.mockResolvedValue([
+      { id: 1, name: "Cash (EUR)", kind: "cash", bank: "Cash", currency: "EUR", card_suffix: null, is_archived: false },
+      { id: 9, name: "Revolut (SGD)", kind: "bank", bank: "Revolut", currency: "SGD", card_suffix: null, is_archived: false },
+    ]);
+    mockedApi.createTransaction.mockResolvedValue({ id: 11 } as never);
+    const user = userEvent.setup();
+    renderQuickAdd();
+    await waitFor(() => expect(screen.getByLabelText("Account")).toHaveTextContent("Cash (EUR)"));
+    await user.type(screen.getByLabelText("Amount"), "25.90");
+    await user.click(screen.getByRole("button", { name: "Card or bank" }));
+    expect(screen.getByLabelText("Account")).toHaveTextContent("Revolut (SGD)");
+    expect(screen.getByLabelText("Currency")).toHaveTextContent("SGD");
+    expect(screen.getByLabelText("Amount")).toHaveValue("25.90");
+    await user.click(screen.getByRole("button", { name: "Add transaction" }));
+    await waitFor(() => expect(mockedApi.createTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ account_id: 9, amount_minor: 2590, currency: "SGD", kind: "expense" }),
+    ));
+  });
+
+  it("does not save to a cash account when no non-cash accounts exist", async () => {
+    const user = userEvent.setup();
+    renderQuickAdd();
+    await waitFor(() => expect(screen.getByLabelText("Account")).toHaveTextContent("Cash (EUR)"));
+    await user.click(screen.getByRole("button", { name: "Card or bank" }));
+    expect(screen.getByLabelText("Account")).toHaveTextContent("No card or bank accounts available");
+    expect(screen.getByRole("button", { name: "Add transaction" })).toBeDisabled();
+  });
+
+  it("creates a bank account inside the form before saving the transaction", async () => {
+    const bankAccount = { id: 7, name: "Travel card", kind: "bank" as const, bank: "Revolut", currency: "EUR", card_suffix: null, is_archived: false };
+    mockedApi.createBankAccount.mockImplementation(async () => {
+      mockedApi.listAccounts.mockResolvedValue([bankAccount]);
+      return bankAccount;
+    });
+    mockedApi.createTransaction.mockResolvedValue({ id: 12 } as never);
+    const user = userEvent.setup();
+    renderQuickAdd();
+    await waitFor(() => expect(screen.getByLabelText("Account")).toHaveTextContent("Cash (EUR)"));
+    await user.type(screen.getByLabelText("Amount"), "12");
+    await user.click(screen.getByRole("button", { name: "Card or bank" }));
+    await user.click(screen.getByRole("button", { name: "Add a card or bank account" }));
+    await user.type(screen.getByLabelText("Bank or card provider"), "Revolut");
+    await user.type(screen.getByLabelText("Account name"), "Travel card");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(screen.getByLabelText("Account")).toHaveTextContent("Travel card"));
+    expect(screen.getByLabelText("Amount")).toHaveValue("12");
+    await user.click(screen.getByRole("button", { name: "Add transaction" }));
+    await waitFor(() => expect(mockedApi.createTransaction).toHaveBeenCalledWith(expect.objectContaining({ account_id: 7, amount_minor: 1200 })));
   });
 
   it("supports keyboard selection from the visible category grid", async () => {

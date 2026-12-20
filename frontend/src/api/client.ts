@@ -131,6 +131,8 @@ async function downloadBlob(
 }
 
 export const api = {
+  createBankAccount: (body: { name: string; bank: string; currency: string }) =>
+    request<Account>("/accounts", { method: "POST", body: JSON.stringify(body) }),
   listAccounts: () => request<Account[]>("/accounts"),
   listCategories: () => request<Category[]>("/categories"),
   createCategory: (body: CategoryCreate) =>

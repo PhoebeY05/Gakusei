@@ -37,26 +37,26 @@ def month_forecast(
 
 
 @router.post("/runway", response_model=RunwayOut)
-def runway(
-    payload: RunwayRequest, session: Session = Depends(get_session)
-) -> RunwayOut:
-    # Current EUR->SGD rate for the suggested transfer; fall back to a sane
-    # default offline.
+def runway(payload: RunwayRequest, session: Session = Depends(get_session)) -> RunwayOut:
+    # Convert the EUR spending estimate to SGD once; all runway inputs and
+    # outputs are SGD. Preserve the existing offline rate fallback.
     sgd_per_eur = 1.45
+    uses_estimated_fx_rate = True
     try:
-        resolved = FxService(session).resolve_rate(
-            "EUR", "SGD", date.today(), allow_network=False
-        )
+        resolved = FxService(session).resolve_rate("EUR", "SGD", date.today(), allow_network=False)
         sgd_per_eur = float(resolved.rate)
+        uses_estimated_fx_rate = False
     except RateUnavailableError:
         pass
 
     r = forecast.semester_runway(
         session,
-        current_balance_eur_minor=payload.current_balance_eur_minor,
-        planned_topups_eur_minor=payload.planned_topups_eur_minor,
-        buffer_eur_minor=payload.buffer_eur_minor,
+        current_balance_sgd_minor=payload.current_balance_sgd_minor,
+        planned_topups_sgd_minor=payload.planned_topups_sgd_minor,
+        buffer_sgd_minor=payload.buffer_sgd_minor,
         end_date=payload.end_date,
         sgd_per_eur=sgd_per_eur,
     )
-    return RunwayOut(**r.__dict__)
+    return RunwayOut(
+        **r.__dict__, sgd_per_eur=sgd_per_eur, uses_estimated_fx_rate=uses_estimated_fx_rate
+    )

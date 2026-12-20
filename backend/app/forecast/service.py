@@ -1,6 +1,7 @@
 """Spending forecasts: month-end per category, and the semester runway.
 
-All figures are EUR minor units. The methods are simple, explainable statistics
+Monthly forecasts use EUR minor units; runway uses SGD minor units.
+The methods are simple, explainable statistics
 (no ML), so every number can be traced back to its inputs.
 
 Month-end forecast (per category and overall):
@@ -16,14 +17,16 @@ Semester runway:
     projected_spend_to_end = daily_rate * days_until(end)
     ending_balance = current_balance + planned_topups - projected_spend_to_end
   The suggested monthly SGD transfer covers the shortfall below a buffer,
-  converted at the current rate.
+  with spending estimates converted at the current rate.
 """
 
 from __future__ import annotations
 
+import math
 import statistics
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
@@ -93,7 +96,7 @@ def _trip_days(session: Session, start: date, end: date) -> set[date]:
         )
     ).all():
         p_start = p.start_utc.date()
-        p_end = (p.end_utc.date() if p.end_utc else end)
+        p_end = p.end_utc.date() if p.end_utc else end
         cur = max(p_start, start)
         last = min(p_end, end - timedelta(days=1))
         while cur <= last:
@@ -111,9 +114,7 @@ def _variable_run_rate(
     only spending days. Returns EUR minor units/day.
     """
     window_start = as_of - timedelta(days=_RUN_RATE_WINDOW_DAYS)
-    per_day = _daily_spend_series(
-        session, window_start, as_of, category_id=category_id
-    )
+    per_day = _daily_spend_series(session, window_start, as_of, category_id=category_id)
     # Trust the run-rate only once there are enough days that actually have
     # spending; otherwise the median of a mostly-empty window is a misleading 0
     # and the caller should prefer the budget.
@@ -164,9 +165,7 @@ class CategoryForecast:
     over_budget: bool
 
 
-def forecast_month(
-    session: Session, month: date, *, as_of: date | None = None
-) -> dict:
+def forecast_month(session: Session, month: date, *, as_of: date | None = None) -> dict:
     """Per-category and overall month-end forecast for the given month."""
     start, end = month_bounds(month)
     today = as_of or date.today()
@@ -241,9 +240,7 @@ def forecast_month(
     }
 
 
-def _categories_with_upcoming_recurring(
-    session: Session, as_of: date, end: date
-) -> set[int]:
+def _categories_with_upcoming_recurring(session: Session, as_of: date, end: date) -> set[int]:
     """Category ids that have an expected recurring occurrence due this month."""
     occs = session.scalars(
         select(RecurringOccurrence).where(
@@ -263,8 +260,7 @@ def _categories_with_upcoming_recurring(
 
 def _spent_by_category(session: Session, start: date, end: date) -> dict[int | None, int]:
     rows = session.execute(
-        select(Transaction.category_id, Transaction.amount_eur_minor, Transaction.kind)
-        .where(
+        select(Transaction.category_id, Transaction.amount_eur_minor, Transaction.kind).where(
             Transaction.profile_id == active_profile_id(session),
             Transaction.kind.in_(SPENDING_KINDS),
             Transaction.is_excluded.is_(False),
@@ -285,12 +281,12 @@ class Runway:
     as_of: date
     end_date: date
     days_remaining: int
-    daily_rate_eur_minor: int
-    current_balance_eur_minor: int
-    planned_topups_eur_minor: int
-    projected_spend_eur_minor: int
-    projected_ending_eur_minor: int
-    buffer_eur_minor: int
+    daily_rate_sgd_minor: int
+    current_balance_sgd_minor: int
+    planned_topups_sgd_minor: int
+    projected_spend_sgd_minor: int
+    projected_ending_sgd_minor: int
+    buffer_sgd_minor: int
     months_remaining: float
     suggested_monthly_transfer_sgd_minor: int
     lasts_until_end: bool
@@ -299,9 +295,9 @@ class Runway:
 def semester_runway(
     session: Session,
     *,
-    current_balance_eur_minor: int,
-    planned_topups_eur_minor: int = 0,
-    buffer_eur_minor: int = 20000,
+    current_balance_sgd_minor: int,
+    planned_topups_sgd_minor: int = 0,
+    buffer_sgd_minor: int = 20000,
     end_date: date = date(2027, 5, 31),
     as_of: date | None = None,
     sgd_per_eur: float = 1.45,
@@ -312,28 +308,31 @@ def semester_runway(
     rate = _variable_run_rate(session, today) or 0
     # Add the average daily recurring load (monthly recurring / ~30).
     recurring_daily = _recurring_daily_load(session)
-    daily_rate = rate + recurring_daily
+    daily_rate = int(
+        (Decimal(rate + recurring_daily) * Decimal(str(sgd_per_eur))).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP
+        )
+    )
 
     projected_spend = daily_rate * days_remaining
-    ending = current_balance_eur_minor + planned_topups_eur_minor - projected_spend
-    shortfall = max(0, buffer_eur_minor - ending)
+    ending = current_balance_sgd_minor + planned_topups_sgd_minor - projected_spend
+    shortfall = max(0, buffer_sgd_minor - ending)
     months_remaining = max(days_remaining / 30.0, 0.01)
-    monthly_transfer_eur = shortfall / months_remaining if shortfall else 0
-    monthly_transfer_sgd = int(monthly_transfer_eur * sgd_per_eur)
+    monthly_transfer_sgd = math.ceil(shortfall / months_remaining) if shortfall else 0
 
     return Runway(
         as_of=today,
         end_date=end_date,
         days_remaining=days_remaining,
-        daily_rate_eur_minor=int(daily_rate),
-        current_balance_eur_minor=current_balance_eur_minor,
-        planned_topups_eur_minor=planned_topups_eur_minor,
-        projected_spend_eur_minor=int(projected_spend),
-        projected_ending_eur_minor=int(ending),
-        buffer_eur_minor=buffer_eur_minor,
+        daily_rate_sgd_minor=int(daily_rate),
+        current_balance_sgd_minor=current_balance_sgd_minor,
+        planned_topups_sgd_minor=planned_topups_sgd_minor,
+        projected_spend_sgd_minor=int(projected_spend),
+        projected_ending_sgd_minor=int(ending),
+        buffer_sgd_minor=buffer_sgd_minor,
         months_remaining=round(months_remaining, 1),
         suggested_monthly_transfer_sgd_minor=monthly_transfer_sgd,
-        lasts_until_end=ending >= buffer_eur_minor,
+        lasts_until_end=ending >= buffer_sgd_minor,
     )
 
 

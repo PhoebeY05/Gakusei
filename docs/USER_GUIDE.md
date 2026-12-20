@@ -294,6 +294,9 @@ The **Runway page** answers "will my money last, and how much should I top up?"
 - Choose a target date; it defaults to the latest dated trip end, or 31 May 2027 when there
   is no dated trip. The app projects your balance to that date (current balance plus top-ups,
   minus projected spending) and tells you whether you're set or may run short.
+- In the balance bar, stripes mark projected spending and the solid segment marks what
+  remains. It is green above your safety buffer, amber below it, and red marks an unfunded
+  shortfall.
 - If you might run short, it suggests a regular top-up from your home currency, sized to keep
   you above your buffer until the end of the trip at the current exchange rate.
 

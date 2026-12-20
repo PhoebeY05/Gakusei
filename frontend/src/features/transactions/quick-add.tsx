@@ -1,9 +1,9 @@
 import { categoryColor } from "@/lib/category-color";
-import { Check } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Banknote, Check, CreditCard } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { TransactionKind } from "@/api/client";
-import { useAccounts, useCategories, useCreateTransaction } from "@/api/hooks";
+import { useAccounts, useCreateBankAccount, useCategories, useCreateTransaction } from "@/api/hooks";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,15 +26,19 @@ function todayISO(): string {
 type Props = { open: boolean; onClose: () => void };
 
 /**
- * Quick-add sheet for logging an expense fast. Defaults to a EUR cash expense
- * today. Category choices are visible tiles; other constrained values use
- * dropdowns. Only the amount, merchant and note are typed.
+ * Quick-add sheet for cash, card and bank transactions.
  */
 export function QuickAdd({ open, onClose }: Props) {
   const accounts = useAccounts();
   const categories = useCategories();
   const create = useCreateTransaction();
+  const createAccount = useCreateBankAccount();
+  const [addingAccount, setAddingAccount] = useState(false);
+  const [accountName, setAccountName] = useState("");
+  const [bankName, setBankName] = useState("");
 
+  const initialized = useRef(false);
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "bank">("cash");
   const [accountId, setAccountId] = useState<string>("");
   const [categoryId, setCategoryId] = useState<string>("");
   const [kind, setKind] = useState<TransactionKind>("expense");
@@ -47,14 +51,20 @@ export function QuickAdd({ open, onClose }: Props) {
 
   // Default to the EUR cash wallet and reset the form each time it opens.
   useEffect(() => {
-    if (!open) return;
+    if (!open) { initialized.current = false; return; }
+    if (!accounts.data || initialized.current) return;
+    initialized.current = true;
     const cashEur = accounts.data?.find(
       (a) => a.kind === "cash" && a.currency === "EUR",
     );
     const firstAccount = accounts.data?.[0];
     const chosen = cashEur ?? firstAccount;
+    setPaymentMethod(chosen && chosen.kind !== "cash" ? "bank" : "cash");
     setAccountId(chosen ? String(chosen.id) : "");
     setCurrency(chosen?.currency ?? "EUR");
+    setAddingAccount(false);
+    setAccountName("");
+    setBankName("");
     setCategoryId("");
     setKind("expense");
     setAmount("");
@@ -66,11 +76,11 @@ export function QuickAdd({ open, onClose }: Props) {
 
   const accountOptions = useMemo(
     () =>
-      (accounts.data ?? []).map((a) => ({
+      (accounts.data ?? []).filter((a) => !a.is_archived && (paymentMethod === "cash" ? a.kind === "cash" : a.kind !== "cash")).map((a) => ({
         value: String(a.id),
         label: `${a.name}`,
       })),
-    [accounts.data],
+    [accounts.data, paymentMethod],
   );
 
   const categoryOptions = useMemo(
@@ -91,8 +101,32 @@ export function QuickAdd({ open, onClose }: Props) {
     if (acc) setCurrency(acc.currency);
   }
 
+  function onPaymentMethodChange(method: "cash" | "bank") {
+    setPaymentMethod(method);
+    setAddingAccount(false);
+    const available = (accounts.data ?? []).filter((a) =>
+      !a.is_archived && (method === "cash" ? a.kind === "cash" : a.kind !== "cash"));
+    const chosen = available.find((a) => a.currency === currency) ?? available[0];
+    setAccountId(chosen ? String(chosen.id) : "");
+    if (chosen) setCurrency(chosen.currency);
+  }
+
+  async function addAccount() {
+    setError(null);
+    try {
+      const account = await createAccount.mutateAsync({ name: accountName.trim(), bank: bankName.trim(), currency });
+      setAccountId(String(account.id));
+      setAddingAccount(false);
+      setAccountName("");
+      setBankName("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create account");
+    }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (addingAccount || createAccount.isPending) return;
     setError(null);
     const minor = toMinorUnits(amount);
     if (minor === null || minor <= 0) {
@@ -149,16 +183,51 @@ export function QuickAdd({ open, onClose }: Props) {
           </div>
         </div>
 
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Payment method</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {([{ value: "cash", label: "Cash", icon: Banknote }, { value: "bank", label: "Card or bank", icon: CreditCard }] as const).map(({ value, label, icon: Icon }) => (
+              <Button key={value} type="button" variant="outline"
+                aria-pressed={paymentMethod === value}
+                className={cn("h-11 gap-2", paymentMethod === value && "border-primary bg-accent text-accent-foreground")}
+                onClick={() => onPaymentMethodChange(value)}>
+                <Icon className="size-4" aria-hidden="true" />{label}
+              </Button>
+            ))}
+          </div>
+        </fieldset>
+
         <div className="space-y-1.5">
           <Label htmlFor="qa-account">Account</Label>
           <Select
             id="qa-account"
             options={accountOptions}
             value={accountId}
-            placeholder={accountOptions.length ? undefined : "No accounts yet"}
+            placeholder={accounts.isLoading ? "Loading accounts…" : accountOptions.length ? "Choose an account" : paymentMethod === "cash" ? "No cash wallets available" : "No card or bank accounts available"}
+            disabled={accounts.isLoading || !accountOptions.length}
             onChange={(e) => onAccountChange(e.target.value)}
           />
         </div>
+
+        {paymentMethod === "bank" && (
+          addingAccount ? <div className="space-y-3 rounded-xl bg-muted/30 p-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="qa-bank-name">Bank or card provider</Label>
+              <Input id="qa-bank-name" placeholder="e.g. Revolut" maxLength={50} value={bankName} onChange={(e) => setBankName(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="qa-account-name">Account name</Label>
+              <Input id="qa-account-name" placeholder="e.g. Travel card" maxLength={100} value={accountName} onChange={(e) => setAccountName(e.target.value)} />
+            </div>
+            <p className="text-xs text-muted-foreground">Account currency: {currency}</p>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setAddingAccount(false)}>Cancel</Button>
+              <Button type="button" size="sm" disabled={!accountName.trim() || !bankName.trim() || createAccount.isPending} onClick={addAccount}>
+                {createAccount.isPending ? "Saving…" : "Create account"}
+              </Button>
+            </div>
+          </div> : <Button type="button" variant="ghost" size="sm" onClick={() => setAddingAccount(true)}>Add a card or bank account</Button>
+        )}
 
         <div className="space-y-3">
           <div className="space-y-1.5">
@@ -286,7 +355,7 @@ export function QuickAdd({ open, onClose }: Props) {
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={create.isPending}>
+          <Button type="submit" disabled={create.isPending || !accountId || addingAccount || createAccount.isPending}>
             {create.isPending ? "Saving…" : "Add transaction"}
           </Button>
         </div>

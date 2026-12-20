@@ -125,8 +125,8 @@ def test_upcoming_recurring_included(db_session) -> None:
 def test_runway_lasts_when_balance_ample(db_session) -> None:
     r = forecast.semester_runway(
         db_session,
-        current_balance_eur_minor=500000,  # EUR 5000
-        buffer_eur_minor=20000,
+        current_balance_sgd_minor=500000,  # EUR 5000
+        buffer_sgd_minor=20000,
         end_date=date(2027, 5, 31),
         as_of=date(2027, 4, 1),
         sgd_per_eur=1.45,
@@ -142,8 +142,8 @@ def test_runway_suggests_transfer_when_short(db_session) -> None:
         _spend(db_session, eur=5000, on=date(2027, 3, 1) + timedelta(days=i), category=food)
     r = forecast.semester_runway(
         db_session,
-        current_balance_eur_minor=10000,  # EUR 100, not enough
-        buffer_eur_minor=20000,
+        current_balance_sgd_minor=10000,  # EUR 100, not enough
+        buffer_sgd_minor=20000,
         end_date=date(2027, 5, 31),
         as_of=date(2027, 3, 25),
         sgd_per_eur=1.45,
@@ -156,9 +156,9 @@ def test_runway_api(client, db_session) -> None:
     resp = client.post(
         "/runway",
         json={
-            "current_balance_eur_minor": 300000,
-            "planned_topups_eur_minor": 0,
-            "buffer_eur_minor": 20000,
+            "current_balance_sgd_minor": 300000,
+            "planned_topups_sgd_minor": 0,
+            "buffer_sgd_minor": 20000,
             "end_date": "2027-05-31",
         },
     )
@@ -172,3 +172,19 @@ def test_forecast_api(client, db_session) -> None:
     resp = client.get("/forecast?month=2027-02-01")
     assert resp.status_code == 200
     assert "categories" in resp.json()
+
+
+def test_runway_converts_spending_once_and_keeps_sgd_inputs(db_session, monkeypatch):
+    monkeypatch.setattr(forecast, "_variable_run_rate", lambda *_: 1000)
+    monkeypatch.setattr(forecast, "_recurring_daily_load", lambda *_: 100)
+    result = forecast.semester_runway(
+        db_session, current_balance_sgd_minor=20000,
+        planned_topups_sgd_minor=5000, buffer_sgd_minor=10000,
+        as_of=date(2027, 1, 1), end_date=date(2027, 1, 31), sgd_per_eur=1.5,
+    )
+    assert result.daily_rate_sgd_minor == 1650
+    assert result.projected_spend_sgd_minor == 49500
+    assert result.projected_ending_sgd_minor == -24500
+    assert result.suggested_monthly_transfer_sgd_minor == 34500
+    assert result.current_balance_sgd_minor == 20000
+    assert result.lasts_until_end is False

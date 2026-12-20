@@ -475,3 +475,12 @@ export function useUploadImport() {
     },
   });
 }
+
+
+export function useCreateBankAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.createBankAccount,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts"] }),
+  });
+}

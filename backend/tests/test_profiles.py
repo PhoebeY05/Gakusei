@@ -197,7 +197,7 @@ def test_forecast_and_runway_scope_to_active_profile(db_session) -> None:
     assert result["spent_eur_minor"] == 19000
     runway_a = forecast.semester_runway(
         db_session,
-        current_balance_eur_minor=500000,
+        current_balance_sgd_minor=500000,
         as_of=date(2027, 2, 20),
         end_date=date(2027, 5, 31),
     )
@@ -208,13 +208,13 @@ def test_forecast_and_runway_scope_to_active_profile(db_session) -> None:
     assert empty["spent_eur_minor"] == 0
     runway_b = forecast.semester_runway(
         db_session,
-        current_balance_eur_minor=500000,
+        current_balance_sgd_minor=500000,
         as_of=date(2027, 2, 20),
         end_date=date(2027, 5, 31),
     )
     # With no spending history, B's projected spend is zero (A's is not).
-    assert runway_b.projected_spend_eur_minor == 0
-    assert runway_a.projected_spend_eur_minor > 0
+    assert runway_b.projected_spend_sgd_minor == 0
+    assert runway_a.projected_spend_sgd_minor > 0
 
 
 def test_report_scopes_to_active_profile(db_session) -> None:

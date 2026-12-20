@@ -393,22 +393,24 @@ class ForecastOut(BaseModel):
 
 
 class RunwayRequest(BaseModel):
-    current_balance_eur_minor: int = Field(..., ge=0)
-    planned_topups_eur_minor: int = Field(default=0, ge=0)
-    buffer_eur_minor: int = Field(default=20000, ge=0)
+    current_balance_sgd_minor: int = Field(..., ge=0)
+    planned_topups_sgd_minor: int = Field(default=0, ge=0)
+    buffer_sgd_minor: int = Field(default=20000, ge=0)
     end_date: date = date(2027, 5, 31)
 
 
 class RunwayOut(BaseModel):
+    sgd_per_eur: float
+    uses_estimated_fx_rate: bool
     as_of: date
     end_date: date
     days_remaining: int
-    daily_rate_eur_minor: int
-    current_balance_eur_minor: int
-    planned_topups_eur_minor: int
-    projected_spend_eur_minor: int
-    projected_ending_eur_minor: int
-    buffer_eur_minor: int
+    daily_rate_sgd_minor: int
+    current_balance_sgd_minor: int
+    planned_topups_sgd_minor: int
+    projected_spend_sgd_minor: int
+    projected_ending_sgd_minor: int
+    buffer_sgd_minor: int
     months_remaining: float
     suggested_monthly_transfer_sgd_minor: int
     lasts_until_end: bool
