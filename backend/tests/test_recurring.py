@@ -246,3 +246,40 @@ def test_confirm_paid_and_missed(client) -> None:
     assert paid["status"] == "paid"
     missed = client.post(f"/recurring/occurrences/{occs[1]['id']}/missed").json()
     assert missed["status"] == "missed"
+
+
+def test_edit_rebuilds_pending_and_preserves_history(client, db_session):
+    template = _rent_template(db_session)
+    occurrences = generate_occurrences(db_session, template)
+    occurrences[0].status = OccurrenceStatus.paid
+    historical_id = occurrences[0].id
+    db_session.commit()
+    response = client.put(f"/recurring/{template.id}", json={
+        "name": "Updated rent", "amount_minor": 90000, "currency": "EUR",
+        "frequency": "monthly", "day_of_period": 15,
+        "start_date": "2027-02-01", "end_date": "2027-03-31",
+    })
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["name"] == "Updated rent"
+    history = next(o for o in data["occurrences"] if o["status"] == "paid")
+    assert history["id"] == historical_id
+    assert history["amount_minor"] == 85000
+    pending = [o for o in data["occurrences"] if o["status"] == "expected"]
+    assert [o["due_date"] for o in pending] == ["2027-02-15", "2027-03-15"]
+    assert all(o["amount_minor"] == 90000 for o in pending)
+
+
+def test_edit_rejects_invalid_schedule(client, db_session):
+    template = _rent_template(db_session)
+    db_session.commit()
+    body = {
+        "name": "Rent", "amount_minor": 90000, "currency": "EUR",
+        "frequency": "weekly", "day_of_period": 31,
+        "start_date": "2027-02-01", "end_date": "2027-03-31",
+    }
+    assert client.put(f"/recurring/{template.id}", json=body).status_code == 422
+    body.update(day_of_period=1, end_date="2027-01-01")
+    assert client.put(f"/recurring/{template.id}", json=body).status_code == 422
+    db_session.refresh(template)
+    assert template.amount_minor == 85000

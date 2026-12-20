@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models.recurring import (
     Frequency,
+    OccurrenceStatus,
     RecurringOccurrence,
     RecurringTemplate,
 )
@@ -87,6 +88,51 @@ def create_template(
         note=payload.note,
     )
     session.add(template)
+    session.flush()
+    generate_occurrences(session, template)
+    session.commit()
+    match_all(session)
+    base = RecurringTemplateOut.model_validate(template).model_dump()
+    return RecurringTemplateWithOccurrences(
+        **base, occurrences=_occ_out(session, template.id)
+    )
+
+
+@router.put("/{template_id}", response_model=RecurringTemplateWithOccurrences)
+def update_template(
+    template_id: int,
+    payload: RecurringTemplateCreate,
+    session: Session = Depends(get_session),
+) -> RecurringTemplateWithOccurrences:
+    template = session.get(RecurringTemplate, template_id)
+    if template is None or template.profile_id != active_profile_id(session):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Template not found")
+    if payload.end_date and payload.end_date < payload.start_date:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "End date is before start date"
+        )
+    valid_day = (
+        1 <= payload.day_of_period <= 31
+        if payload.frequency == "monthly"
+        else 0 <= payload.day_of_period <= 6
+    )
+    if not valid_day:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Invalid day for this frequency"
+        )
+    for key, value in payload.model_dump().items():
+        setattr(template, key, value)
+    template.currency = payload.currency.upper()
+    template.frequency = Frequency(payload.frequency)
+    # Rebuild only pending payments. Settled history and transaction links stay intact.
+    pending = session.scalars(
+        select(RecurringOccurrence).where(
+            RecurringOccurrence.template_id == template.id,
+            RecurringOccurrence.status == OccurrenceStatus.expected,
+        )
+    ).all()
+    for occurrence in pending:
+        session.delete(occurrence)
     session.flush()
     generate_occurrences(session, template)
     session.commit()

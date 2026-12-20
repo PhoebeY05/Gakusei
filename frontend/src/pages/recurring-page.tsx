@@ -1,4 +1,5 @@
-import { CalendarClock, Trash2 } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { CalendarClock, ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import type { RecurringOccurrence, RecurringTemplate } from "@/api/client";
@@ -27,28 +28,28 @@ function OccurrenceRow({
   occ: RecurringOccurrence;
   onAction: (id: number, action: "paid" | "missed") => void;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = format(new Date(), "yyyy-MM-dd");
   const overdue = occ.status === "expected" && occ.due_date < today;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 py-3 sm:grid-cols-[7rem_minmax(0,1fr)_6rem_auto] sm:items-center">
-      <span className="text-sm tabular-nums text-muted-foreground sm:col-start-1">
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem] items-center gap-x-2 gap-y-2 px-4 py-3 sm:gap-x-4 sm:px-5">
+      <span className="text-sm tabular-nums text-muted-foreground">
         <span className="sr-only sm:hidden">Due </span>
-        {occ.due_date}
+        {format(parseISO(occ.due_date), "d MMM yyyy")}
       </span>
-      <span className="text-right text-sm tabular-nums sm:col-start-2 sm:text-left">
+      <span className="text-right text-sm font-medium tabular-nums">
         <span className="sr-only sm:hidden">Amount </span>
         {formatMoney(occ.amount_minor, occ.currency)}
       </span>
       <span
         className={cn(
-          "w-fit rounded px-2 py-0.5 text-xs font-medium capitalize sm:col-start-3",
+          "justify-self-end rounded-md px-2 py-1 text-xs font-medium capitalize",
           STATUS_STYLE[occ.status],
         )}
       >
         {occ.status}
       </span>
       {occ.status === "expected" && overdue && (
-        <div className="flex justify-end gap-1 sm:col-start-4">
+        <div className="col-span-3 flex justify-end gap-2">
           <Button
             variant="subtle"
             size="sm"
@@ -72,62 +73,59 @@ function OccurrenceRow({
 function TemplateCard({
   template,
   onDelete,
+  onEdit,
   onAction,
 }: {
   template: RecurringTemplate;
   onDelete: () => void;
+  onEdit: () => void;
   onAction: (id: number, action: "paid" | "missed") => void;
 }) {
   const matched = template.occurrences.filter(
     (o) => o.status === "matched" || o.status === "paid",
   ).length;
   const nextOccurrence =
-    template.occurrences.find((occurrence) => occurrence.status === "expected") ??
-    template.occurrences[0];
+    [...template.occurrences].sort((a, b) => a.due_date.localeCompare(b.due_date)).find((occurrence) => occurrence.status === "expected");
   return (
-    <section className="border-t border-border py-5 first:border-t-0 first:pt-0">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+    <section className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-4 p-4 sm:grid-cols-[minmax(0,1fr)_8rem_9rem_auto] sm:items-center sm:p-5">
         <div className="min-w-0">
-          <h2 className="truncate font-semibold">{template.name}</h2>
-          <p className="text-sm capitalize text-muted-foreground">
-            {template.frequency} · {matched}/{template.occurrences.length} paid
+          <h2 className="break-words text-base font-semibold">{template.name}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            <span className="capitalize">{template.frequency}</span> · {matched} of {template.occurrences.length} paid
           </p>
         </div>
-        <div className="flex items-baseline justify-between gap-4 sm:block sm:text-right">
-          <span className="text-sm text-muted-foreground sm:block">Amount</span>
-          <span className="font-semibold tabular-nums">
-            {formatMoney(template.amount_minor, template.currency)}
-          </span>
+        <div className="col-start-1 row-start-2 sm:col-start-2 sm:row-start-1 sm:text-right">
+          <p className="text-xs text-muted-foreground">Amount</p>
+          <p className="mt-1 text-base font-semibold tabular-nums">{formatMoney(template.amount_minor, template.currency)}</p>
         </div>
-        <div className="flex items-baseline justify-between gap-4 sm:block sm:text-right">
-          <span className="text-sm text-muted-foreground sm:block">Next due</span>
-          <span className="tabular-nums">
-            {nextOccurrence?.due_date ?? "Not scheduled"}
-          </span>
+        <div className="col-start-2 row-start-2 text-right sm:col-start-3 sm:row-start-1">
+          <p className="text-xs text-muted-foreground">Next due</p>
+          <p className="mt-1 text-sm tabular-nums">{nextOccurrence ? format(parseISO(nextOccurrence.due_date), "d MMM yyyy") : "Not scheduled"}</p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="justify-self-end"
-          onClick={onDelete}
-          aria-label={`Delete ${template.name} recurring expense`}
-        >
-          <Trash2 />
+        <div className="col-start-2 row-start-1 flex justify-self-end sm:col-start-4">
+        <Button variant="ghost" size="icon" onClick={onEdit} aria-label={`Edit ${template.name} recurring expense`}><Pencil className="size-4" /></Button>
+        <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-danger-foreground"
+          onClick={onDelete} aria-label={`Delete ${template.name} recurring expense`}>
+          <Trash2 className="size-4" />
         </Button>
-      </div>
-      <div className="mt-4 border-y border-border">
-        <div className="hidden grid-cols-[7rem_minmax(0,1fr)_6rem_auto] gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground sm:grid">
-          <span>Due date</span>
-          <span>Amount</span>
-          <span>Status</span>
-          <span className="sr-only">Actions</span>
-        </div>
-        <div className="divide-y divide-border">
-          {template.occurrences.map((o) => (
-            <OccurrenceRow key={o.id} occ={o} onAction={onAction} />
-          ))}
         </div>
       </div>
+      <details className="group pb-2">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm text-muted-foreground hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5 [&::-webkit-details-marker]:hidden">
+          <span>Payment schedule <span className="ml-1 tabular-nums">({template.occurrences.length})</span></span>
+          <ChevronDown className="size-4 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5.5rem] gap-x-2 bg-muted/30 px-4 py-2 text-xs text-muted-foreground sm:gap-x-4 sm:px-5">
+          <span>Due date</span><span className="text-right">Amount</span><span className="text-right">Status</span>
+        </div>
+        <div className="[&>div:nth-child(even)]:bg-muted/20">
+          {template.occurrences.length === 0 ? <p className="px-4 py-5 text-sm text-muted-foreground">No payments scheduled.</p> :
+            [...template.occurrences].sort((a, b) => a.due_date.localeCompare(b.due_date)).map((o) => (
+              <OccurrenceRow key={o.id} occ={o} onAction={onAction} />
+            ))}
+        </div>
+      </details>
     </section>
   );
 }
@@ -137,11 +135,12 @@ export function RecurringPage() {
   const del = useDeleteRecurring();
   const action = useOccurrenceAction();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<RecurringTemplate>();
 
   const templates = recurring.data ?? [];
 
   return (
-    <div className="page-container page-container--reading space-y-6">
+    <div className="page-container page-container--wide space-y-6">
       <div className="page-header">
         <div>
           <h1 className="page-title">Recurring</h1>
@@ -150,10 +149,13 @@ export function RecurringPage() {
             import.
           </p>
         </div>
-        <Button className="w-full sm:w-auto" onClick={() => setDialogOpen(true)}>Add recurring</Button>
+        <Button className="w-full shrink-0 sm:w-auto" onClick={() => { setEditing(undefined); setDialogOpen(true); }}><Plus className="size-4" />Add recurring</Button>
       </div>
 
-      {recurring.isLoading ? (
+      {(del.isError || action.isError) && <p role="alert" className="rounded-lg bg-danger-surface p-3 text-sm text-danger-foreground">{del.error?.message ?? action.error?.message}</p>}
+      {recurring.isError ? (
+        <div role="alert" className="rounded-lg bg-danger-surface p-4 text-sm text-danger-foreground">Could not load recurring expenses. <button className="underline" onClick={() => recurring.refetch()}>Retry</button></div>
+      ) : recurring.isLoading ? (
         <div className="h-32 rounded-md bg-muted" />
       ) : templates.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-12 text-center">
@@ -164,11 +166,12 @@ export function RecurringPage() {
           </p>
         </div>
       ) : (
-        <div className="divide-y divide-border border-y border-border">
+        <div className="grid items-start gap-4 2xl:grid-cols-2">
           {templates.map((t) => (
             <TemplateCard
               key={t.id}
               template={t}
+              onEdit={() => { setEditing(t); setDialogOpen(true); }}
               onDelete={() => {
                 if (confirm(`Delete "${t.name}" and its schedule?`)) {
                   del.mutate(t.id);
@@ -180,7 +183,7 @@ export function RecurringPage() {
         </div>
       )}
 
-      <RecurringDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />
+      {dialogOpen && <RecurringDialog open template={editing} onClose={() => setDialogOpen(false)} />}
     </div>
   );
 }

@@ -96,3 +96,27 @@
     --rdp-day_button-width: 44px;
   }
 }
+
+.date-picker-popover {
+  box-sizing: border-box;
+  max-height: min(var(--radix-popover-content-available-height, calc(100dvh - 16px)), calc(100dvh - 16px));
+}
+.date-picker-calendar { scrollbar-width: thin; }
+
+/* On short screens, anchoring above a field can leave no room for any dates. */
+@media (max-height: 600px) {
+  [data-radix-popper-content-wrapper]:has(> .date-picker-popover) {
+    position: fixed !important;
+    inset: 8px !important;
+    transform: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .date-picker-popover {
+    pointer-events: auto;
+    max-height: calc(100dvh - 16px);
+  }
+  .date-picker-popover .rdp-month_caption { margin-bottom: 4px; }
+}

@@ -409,6 +409,15 @@ export function useCreateRecurring() {
   });
 }
 
+export function useUpdateRecurring() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: number; body: Parameters<typeof api.createRecurring>[0] }) =>
+      api.updateRecurring(id, body),
+    onSuccess: () => invalidateRecurring(qc),
+  });
+}
+
 export function useDeleteRecurring() {
   const qc = useQueryClient();
   return useMutation({

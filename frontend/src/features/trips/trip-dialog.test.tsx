@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -72,9 +72,11 @@ describe("TripDialog", () => {
     );
     await user.type(
       screen.getByLabelText("Start"),
-      "2027-02-14T10:00",
+      "2027-02-14",
     );
-    await user.type(screen.getByLabelText("End"), "2027-02-16T20:00");
+    fireEvent.change(screen.getByLabelText("Start time"), { target: { value: "10:00" } });
+    await user.type(screen.getByLabelText("End"), "2027-02-16");
+    fireEvent.change(screen.getByLabelText("End time"), { target: { value: "20:00" } });
     await user.click(screen.getByRole("button", { name: /add trip/i }));
 
     await waitFor(() =>
@@ -82,7 +84,7 @@ describe("TripDialog", () => {
     );
     const body = mockedApi.createTrip.mock.calls[0][0];
     expect(body).toMatchObject({ name: "Paris weekend", country: "FR" });
-    expect(body.start_utc).toBeTruthy();
-    expect(body.end_utc).toBeTruthy();
+    expect(body.start_utc).toBe(new Date("2027-02-14T10:00").toISOString());
+    expect(body.end_utc).toBe(new Date("2027-02-16T20:00").toISOString());
   });
 });

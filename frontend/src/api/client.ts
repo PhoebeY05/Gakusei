@@ -254,6 +254,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  updateRecurring: (id: number, body: RecurringTemplateCreate) =>
+    request<RecurringTemplate>(`/recurring/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteRecurring: (id: number) =>
     request<void>(`/recurring/${id}`, { method: "DELETE" }),
   occurrencePaid: (id: number) =>

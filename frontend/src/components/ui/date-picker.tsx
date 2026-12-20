@@ -91,13 +91,14 @@ export function DatePicker({
           align="start"
           sideOffset={6}
           collisionPadding={8}
-          className="date-picker-popover z-[70] max-h-[var(--radix-popover-content-available-height)] overflow-auto rounded-2xl bg-card p-3 sm:p-4 text-foreground shadow-sheet"
+          className="date-picker-popover z-[70] flex flex-col overflow-hidden rounded-2xl bg-card p-3 sm:p-4 text-foreground shadow-sheet"
           onEscapeKeyDown={(event) => event.stopPropagation()}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             inputRef.current?.focus();
           }}
         >
+          <div className="date-picker-calendar min-h-0 overflow-y-auto overscroll-contain">
           <DayPicker
             mode="single"
             required={props.required}
@@ -113,11 +114,13 @@ export function DatePicker({
               ...(earliest ? [{ before: earliest }] : []),
               ...(latest ? [{ after: latest }] : []),
             ]}
+            fixedWeeks
             showOutsideDays
             weekStartsOn={1}
             autoFocus
           />
-          <div className="mt-3 flex justify-between border-t border-border pt-3">
+          </div>
+          <div className="mt-3 flex shrink-0 justify-between border-t border-border pt-3">
             <Button type="button" variant="ghost" size="sm" disabled={!todayAllowed} onClick={() => choose(today)}>
               Today
             </Button>

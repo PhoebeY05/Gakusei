@@ -459,3 +459,5 @@ console errors. Impeccable detector returned `[]` for all nine routes at each
 viewport. Reduced-motion mode shows the final headline value immediately and removes
 route/chart animation. Frontend tests pass (`33`); production build passes with the
 existing Recharts chunk-size warning.
+
+Recurring expenses use compact bordered summaries with aligned amount, next due, and delete controls. Payment schedules are collapsed disclosures; expanded headers and rows share column widths. On narrow screens summaries use two rows and schedules retain all three columns. Wide desktops can show two cards per row.

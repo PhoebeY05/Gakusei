@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { useAccounts, useCategories, useCreateRecurring } from "@/api/hooks";
+import { useAccounts, useCategories, useCreateRecurring, useUpdateRecurring } from "@/api/hooks";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,9 @@ import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { currencyOptions, toMinorUnits } from "@/lib/money";
 
-type Props = { open: boolean; onClose: () => void };
+import type { RecurringTemplate } from "@/api/client";
+
+type Props = { open: boolean; onClose: () => void; template?: RecurringTemplate };
 
 const DAY_OF_MONTH = Array.from({ length: 31 }, (_, i) => ({
   value: String(i + 1),
@@ -26,21 +28,23 @@ const DAY_OF_WEEK = [
   { value: "6", label: "Sunday" },
 ];
 
-export function RecurringDialog({ open, onClose }: Props) {
+export function RecurringDialog({ open, onClose, template }: Props) {
   const accounts = useAccounts();
   const categories = useCategories();
   const create = useCreateRecurring();
+  const update = useUpdateRecurring();
+  const pending = create.isPending || update.isPending;
 
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("EUR");
-  const [frequency, setFrequency] = useState<"monthly" | "weekly">("monthly");
-  const [dayOfPeriod, setDayOfPeriod] = useState("1");
-  const [startDate, setStartDate] = useState("2027-01-01");
-  const [endDate, setEndDate] = useState("2027-05-31");
-  const [categoryId, setCategoryId] = useState("");
-  const [accountId, setAccountId] = useState("");
-  const [graceDays, setGraceDays] = useState("5");
+  const [name, setName] = useState(template?.name ?? "");
+  const [amount, setAmount] = useState(template ? (template.amount_minor / 100).toFixed(2) : "");
+  const [currency, setCurrency] = useState(template?.currency ?? "EUR");
+  const [frequency, setFrequency] = useState<"monthly" | "weekly">(template?.frequency === "weekly" ? "weekly" : "monthly");
+  const [dayOfPeriod, setDayOfPeriod] = useState(String(template?.day_of_period ?? 1));
+  const [startDate, setStartDate] = useState(template?.start_date ?? "2027-01-01");
+  const [endDate, setEndDate] = useState(template ? template.end_date ?? "" : "2027-05-31");
+  const [categoryId, setCategoryId] = useState(template?.category_id ? String(template.category_id) : "");
+  const [accountId, setAccountId] = useState(template?.account_id ? String(template.account_id) : "");
+  const [graceDays, setGraceDays] = useState(String(template?.grace_days ?? 5));
   const [error, setError] = useState<string | null>(null);
 
   function reset() {
@@ -64,8 +68,9 @@ export function RecurringDialog({ open, onClose }: Props) {
     if (!name.trim()) return setError("Give it a name");
     if (minor === null || minor <= 0) return setError("Enter an amount like 850");
     if (!startDate) return setError("Choose a start date");
+    if (endDate && endDate < startDate) return setError("End date must be on or after start date");
     try {
-      await create.mutateAsync({
+      const body = {
         name: name.trim(),
         amount_minor: minor,
         currency,
@@ -76,9 +81,11 @@ export function RecurringDialog({ open, onClose }: Props) {
         category_id: categoryId ? Number(categoryId) : null,
         account_id: accountId ? Number(accountId) : null,
         grace_days: Number(graceDays),
-        amount_tolerance_minor: 0,
-        note: null,
-      });
+        amount_tolerance_minor: template?.amount_tolerance_minor ?? 0,
+        note: template?.note ?? null,
+      };
+      if (template) await update.mutateAsync({ id: template.id, body });
+      else await create.mutateAsync(body);
       reset();
       onClose();
     } catch (err) {
@@ -98,8 +105,8 @@ export function RecurringDialog({ open, onClose }: Props) {
     <Sheet
       open={open}
       onClose={onClose}
-      title="Add a recurring expense"
-      description="Rent and other repeating costs. Expected entries are matched to real payments as they import."
+      title={template ? "Edit recurring expense" : "Add a recurring expense"}
+      description={template ? "Changes update pending payments. Paid, matched and missed payments keep their history." : "Rent and other repeating costs. Expected entries are matched to real payments as they import."}
     >
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-1.5">
@@ -212,7 +219,7 @@ export function RecurringDialog({ open, onClose }: Props) {
           <Label htmlFor="rec-grace">Grace days</Label>
           <Select
             id="rec-grace"
-            options={[3, 5, 7, 10, 14].map((d) => ({
+            options={[...new Set([3, 5, 7, 10, 14, Number(graceDays)])].sort((a, b) => a - b).map((d) => ({
               value: String(d),
               label: `${d} days`,
             }))}
@@ -231,8 +238,8 @@ export function RecurringDialog({ open, onClose }: Props) {
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={create.isPending}>
-            {create.isPending ? "Saving…" : "Add"}
+          <Button type="submit" disabled={pending}>
+            {pending ? "Saving…" : template ? "Save changes" : "Add"}
           </Button>
         </div>
       </form>

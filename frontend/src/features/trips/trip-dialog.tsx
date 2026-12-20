@@ -1,3 +1,5 @@
+import { TimePicker } from "@/components/ui/time-picker";
+import { DatePicker } from "@/components/ui/date-picker";
 import { useEffect, useState } from "react";
 
 import type { LocationPeriod } from "@/api/client";
@@ -161,24 +163,33 @@ export function TripDialog({ open, onClose, editing }: Props) {
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="trip-start">Start</Label>
-            <Input
-              id="trip-start"
-              type="datetime-local"
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
+        <div className="space-y-4">
+          <div className="grid min-w-0 gap-3 min-[400px]:grid-cols-[minmax(0,1fr)_8.5rem]">
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="trip-start">Start</Label>
+              <DatePicker id="trip-start" value={start.slice(0, 10)}
+                max={end ? end.slice(0, 10) : undefined}
+                onValueChange={(date) => setStart(date ? `${date}T${start.split("T")[1] || "00:00"}` : "")} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="trip-start-time">Start time</Label>
+              <TimePicker id="trip-start-time" disabled={!start}
+                required={!!start} value={start.split("T")[1] ?? ""}
+                onValueChange={(time) => setStart(`${start.slice(0, 10)}T${time}`)} />
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="trip-end">End</Label>
-            <Input
-              id="trip-end"
-              type="datetime-local"
-              value={end}
-              onChange={(e) => setEnd(e.target.value)}
-            />
+          <div className="grid min-w-0 gap-3 min-[400px]:grid-cols-[minmax(0,1fr)_8.5rem]">
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="trip-end">End</Label>
+              <DatePicker id="trip-end" value={end.slice(0, 10)} min={start ? start.slice(0, 10) : undefined}
+                onValueChange={(date) => setEnd(date ? `${date}T${end.split("T")[1] || "00:00"}` : "")} />
+            </div>
+            <div className="min-w-0 space-y-1.5">
+              <Label htmlFor="trip-end-time">End time</Label>
+              <TimePicker id="trip-end-time" disabled={!end}
+                required={!!end} value={end.split("T")[1] ?? ""}
+                onValueChange={(time) => setEnd(`${end.slice(0, 10)}T${time}`)} />
+            </div>
           </div>
         </div>
 
