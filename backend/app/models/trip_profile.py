@@ -12,7 +12,9 @@ currencies) live as columns here so switching profiles switches those too.
 
 from __future__ import annotations
 
-from sqlalchemy import Boolean, String
+from datetime import date
+
+from sqlalchemy import Boolean, CheckConstraint, Date, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -21,9 +23,18 @@ from app.models.base import TimestampMixin
 
 class TripProfile(TimestampMixin, Base):
     __tablename__ = "trip_profiles"
+    __table_args__ = (
+        CheckConstraint(
+            "(start_date IS NULL AND end_date IS NULL) OR "
+            "(start_date IS NOT NULL AND end_date IS NOT NULL AND end_date >= start_date)",
+            name="ck_profile_dates",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     inbox_dir: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     home_country: Mapped[str] = mapped_column(String(2), nullable=False)
     home_timezone: Mapped[str] = mapped_column(String(64), nullable=False)

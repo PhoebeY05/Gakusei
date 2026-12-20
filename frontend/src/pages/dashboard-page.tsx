@@ -2,7 +2,7 @@ import { PiggyBank, TrendingUp } from "lucide-react";
 import { useState } from "react";
 
 import type { Dashboard } from "@/api/client";
-import { useDashboard, useForecast } from "@/api/hooks";
+import { useActiveProfile, useDashboard, useForecast } from "@/api/hooks";
 import { Select } from "@/components/ui/select";
 import {
     CategoryBudgetChart,
@@ -13,6 +13,7 @@ import { useCountUp } from "@/lib/count-up";
 import { countryName } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { profileMonths } from "@/lib/profile-months";
 
 const DANGER_TEXT = "text-danger-foreground";
 
@@ -226,17 +227,6 @@ function CountrySpending({
   );
 }
 
-// The exchange semester months, plus the current month, for the selector.
-const MONTH_OPTIONS = [
-  { value: "", label: "This month" },
-  { value: "2027-01-01", label: "January 2027" },
-  { value: "2027-02-01", label: "February 2027" },
-  { value: "2027-03-01", label: "March 2027" },
-  { value: "2027-04-01", label: "April 2027" },
-  { value: "2027-05-01", label: "May 2027" },
-  { value: "2026-08-01", label: "August 2026" },
-];
-
 function ForecastWarning({ month }: { month: string }) {
   const forecast = useForecast(month || undefined);
   const over = (forecast.data?.categories ?? []).filter((c) => c.over_budget);
@@ -257,8 +247,14 @@ function ForecastWarning({ month }: { month: string }) {
 }
 
 export function DashboardPage() {
-  const [month, setMonth] = useState("");
-  const dash = useDashboard(month || undefined);
+  const profile = useActiveProfile();
+  const { options, defaultMonth } = profileMonths(profile.data);
+  const scope = `${profile.data?.id}:${profile.data?.start_date}:${profile.data?.end_date}`;
+  const [selection, setSelection] = useState({ scope: "", month: "" });
+  const month = selection.scope === scope && options.some((option) => option.value === selection.month)
+    ? selection.month
+    : defaultMonth;
+  const dash = useDashboard(month, !!profile.data);
 
   const header = (
     <div className="page-header">
@@ -271,15 +267,16 @@ export function DashboardPage() {
       <div className="w-full sm:w-44">
         <Select
           aria-label="Month"
-          options={MONTH_OPTIONS}
+          options={options}
+          disabled={profile.isLoading || profile.isError}
           value={month}
-          onChange={(e) => setMonth(e.target.value)}
+          onChange={(e) => setSelection({ scope, month: e.target.value })}
         />
       </div>
     </div>
   );
 
-  if (dash.isLoading) {
+  if (profile.isLoading || dash.isLoading) {
     return (
       <div className="page-container page-container--wide space-y-6">
         {header}
@@ -298,13 +295,13 @@ export function DashboardPage() {
       </div>
     );
   }
-  if (dash.isError || !dash.data) {
+  if (profile.isError || dash.isError || !dash.data) {
     return (
       <div className="page-container page-container--wide space-y-6">
         {header}
         <div className="rounded-md border border-danger/40 bg-danger-surface p-4 text-sm text-danger-foreground">
           Could not load the dashboard.{" "}
-          <button className="underline" onClick={() => dash.refetch()}>
+          <button className="underline" onClick={() => profile.isError ? profile.refetch() : dash.refetch()}>
             Retry
           </button>
         </div>
@@ -318,22 +315,31 @@ export function DashboardPage() {
     <div className="page-container page-container--wide space-y-6">
       {header}
 
+      {!profile.data?.start_date && (
+        <p className="text-sm text-muted-foreground">
+          Showing the current month. <a href="/settings#profile-settings" className="font-medium text-primary underline underline-offset-4">Set trip dates</a> to show the months in your trip.
+        </p>
+      )}
       <ForecastWarning month={month} />
 
       <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,1fr)]">
-        <HeadlineTotal data={data} />
-        <DashboardContext
-          data={data}
-          className="md:col-start-2 md:row-start-1"
-        />
-        <CategoryBudgets
-          data={data}
-          className="md:col-span-2 lg:col-start-1 lg:row-start-2"
-        />
-        <CountrySpending
-          data={data}
-          className="md:col-start-2 lg:row-start-2"
-        />
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <HeadlineTotal data={data} />
+          <CategoryBudgets
+            data={data}
+            className="order-3 md:col-span-2 lg:order-none"
+          />
+        </div>
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <DashboardContext
+            data={data}
+            className="order-2 md:col-start-2 md:row-start-1 lg:order-none"
+          />
+          <CountrySpending
+            data={data}
+            className="order-4 md:col-start-2 lg:row-start-2"
+          />
+        </div>
       </div>
 
       <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,1fr)]">

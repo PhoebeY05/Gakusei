@@ -24,6 +24,9 @@ A default profile is active when you first open the app. Create profiles in Sett
 switch between them from Settings or the selector in the header. Each profile has its own
 transactions, trips, import history, budgets, savings goals, recurring costs, and settings:
 - **Profile name** and **watched folder**.
+- **Start and end dates** — the dashboard lists every month touched by this trip,
+  including partial months. It opens on the current month when that is within the trip,
+  otherwise the nearest trip month. Leave both dates empty to use the current month.
 - **Home country** and **timezone** — the default location; trips override it.
 - **Primary and secondary currencies** — shown side by side throughout the app.
 
@@ -36,6 +39,9 @@ protected from deletion.
 Anywhere a value comes from a fixed set — currency, country, city, month, day, category,
 account, timezone, recurrence frequency — the form uses a dropdown. Free text is reserved
 for open fields like merchant and notes, which keeps typos from becoming bad data.
+Date fields also offer a calendar with month/year navigation, Today, and Clear for
+optional dates. You can type a date directly or open the calendar with Alt+Down;
+Escape closes it and returns focus to the field.
 
 ## Accounts
 

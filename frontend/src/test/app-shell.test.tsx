@@ -45,6 +45,11 @@ function renderShell(initialPath = "/") {
     path: "/",
     component: () => <h1>Dashboard</h1>,
   });
+  const transactionsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: "/transactions",
+    component: () => <h1>Transactions</h1>,
+  });
   const settingsRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: "/settings",
@@ -56,7 +61,12 @@ function renderShell(initialPath = "/") {
     component: () => <h1>Runway</h1>,
   });
   const router = createRouter({
-    routeTree: rootRoute.addChildren([indexRoute, settingsRoute, runwayRoute]),
+    routeTree: rootRoute.addChildren([
+      indexRoute,
+      transactionsRoute,
+      settingsRoute,
+      runwayRoute,
+    ]),
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -109,12 +119,22 @@ describe("AppShell", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the floating transaction action on other pages", async () => {
-    renderShell();
+  it("shows the floating transaction action on Transactions", async () => {
+    renderShell("/transactions");
 
+    expect(await screen.findByRole("heading", { name: "Transactions" })).toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: "Add a transaction (Cmd+K)" }),
     ).toBeInTheDocument();
+  });
+
+  it("hides the floating transaction action on the Dashboard", async () => {
+    renderShell();
+
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Add a transaction (Cmd+K)" }),
+    ).not.toBeInTheDocument();
   });
 
   it("opens and closes the mobile navigation sheet", async () => {

@@ -238,6 +238,8 @@ class ProfileOut(BaseModel):
 
     id: int
     name: str
+    start_date: date | None
+    end_date: date | None
     inbox_dir: str | None
     home_country: str
     home_timezone: str
@@ -260,6 +262,8 @@ class SettingsOut(BaseModel):
 
 class ProfileCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
+    start_date: date | None = None
+    end_date: date | None = None
     inbox_dir: str | None = Field(default=None, max_length=1024)
     home_country: str | None = Field(default=None, min_length=2, max_length=2)
     home_timezone: str | None = Field(default=None, min_length=1, max_length=64)
@@ -269,6 +273,8 @@ class ProfileCreate(BaseModel):
 
 class ProfileUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
+    start_date: date | None = None
+    end_date: date | None = None
     inbox_dir: str | None = Field(default=None, max_length=1024)
     home_country: str | None = Field(default=None, min_length=2, max_length=2)
     home_timezone: str | None = Field(default=None, min_length=1, max_length=64)

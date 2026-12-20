@@ -78,6 +78,7 @@ def create_profile(
     """
     fields = _defaults()
     fields.update({k: v for k, v in data.items() if v is not None})
+    _validate_dates(fields.get("start_date"), fields.get("end_date"))
     fields["name"] = str(fields.get("name", "")).strip()
     if not fields["name"]:
         raise ProfileError("A profile needs a name")
@@ -88,6 +89,8 @@ def create_profile(
         fields["inbox_dir"] = inbox_dir
     profile = TripProfile(
         name=fields["name"],
+        start_date=fields.get("start_date"),
+        end_date=fields.get("end_date"),
         inbox_dir=fields.get("inbox_dir"),
         home_country=fields["home_country"],
         home_timezone=fields["home_timezone"],
@@ -106,6 +109,8 @@ def create_profile(
 
 _EDITABLE_FIELDS = (
     "name",
+    "start_date",
+    "end_date",
     "inbox_dir",
     "home_country",
     "home_timezone",
@@ -114,16 +119,27 @@ _EDITABLE_FIELDS = (
 )
 
 
+def _validate_dates(start: Any, end: Any) -> None:
+    if (start is None) != (end is None):
+        raise ProfileError("Choose both a start and end date, or leave both empty")
+    if start is not None and end < start:
+        raise ProfileError("End date must be on or after start date")
+
+
 def update_profile(
     session: Session, profile_id: int, data: dict[str, Any]
 ) -> TripProfile:
     profile = session.get(TripProfile, profile_id)
     if profile is None:
         raise ProfileError(f"Profile {profile_id} does not exist")
+    _validate_dates(
+        data.get("start_date", profile.start_date),
+        data.get("end_date", profile.end_date),
+    )
     for field in _EDITABLE_FIELDS:
         if field in data:
             value = data[field]
-            if field == "inbox_dir" and value is None:
+            if field in ("inbox_dir", "start_date", "end_date") and value is None:
                 setattr(profile, field, None)
             elif value is not None:
                 value = value.strip() if field == "name" else value

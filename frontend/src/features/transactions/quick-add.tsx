@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import type { TransactionKind } from "@/api/client";
 import { useAccounts, useCategories, useCreateTransaction } from "@/api/hooks";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -168,7 +169,7 @@ export function QuickAdd({ open, onClose }: Props) {
               onChange={(e) => setKind(e.target.value as TransactionKind)}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="grid gap-y-2.5">
             <Label id="qa-category-label">Category</Label>
             <div
               role="group"
@@ -247,11 +248,10 @@ export function QuickAdd({ open, onClose }: Props) {
 
         <div className="space-y-1.5">
           <Label htmlFor="qa-date">Date</Label>
-          <Input
+          <DatePicker
             id="qa-date"
-            type="date"
             value={occurredOn}
-            onChange={(e) => setOccurredOn(e.target.value)}
+            onValueChange={(value) => setOccurredOn(value)}
           />
         </div>
 

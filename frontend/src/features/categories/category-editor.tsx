@@ -294,15 +294,10 @@ export function CategoryEditor() {
   }
 
   return (
-    <section aria-labelledby="categories-rules-heading" className="space-y-6">
-      <header className="border-b border-border pb-4">
-        <h2 id="categories-rules-heading" className="text-lg font-semibold">
-          Categories & rules
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Shared across all trip profiles.
-        </p>
-      </header>
+    <section aria-label="Categories & rules" className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        Shared across all trip profiles.
+      </p>
 
       {error && (
         <p

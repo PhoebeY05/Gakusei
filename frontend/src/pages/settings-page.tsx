@@ -37,9 +37,6 @@ export function SettingsPage() {
     <div className="page-container page-container--wide space-y-6">
       <header className="space-y-1">
         <h1 className="page-title">Settings</h1>
-        <p className="page-description">
-          Manage your trip profile, shared categories, and reports.
-        </p>
       </header>
 
       <nav

@@ -56,7 +56,7 @@ def update_profile(
             session, profile_id, payload.model_dump(exclude_unset=True)
         )
     except service.ProfileError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     if profile.is_active and profile.inbox_dir != previous_inbox:
         restart_watcher()
     return ProfileOut.model_validate(profile)

@@ -82,4 +82,29 @@ describe("ProfileForm", () => {
       }),
     );
   });
+
+  it("saves trip dates and rejects an incomplete range", async () => {
+    const user = userEvent.setup();
+    render(<ProfileForm />);
+    fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2027-01-12" } });
+    await user.click(screen.getByRole("button", { name: "Save profile settings" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Choose both a start and end date");
+    expect(mocks.updateProfile).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2027-05-31" } });
+    await user.click(screen.getByRole("button", { name: "Save profile settings" }));
+    await waitFor(() => expect(mocks.updateProfile).toHaveBeenCalledWith({
+      id: 1,
+      body: expect.objectContaining({ start_date: "2027-01-12", end_date: "2027-05-31" }),
+    }));
+  });
+
+  it("starts a new profile with blank dates instead of copying the active trip's range", async () => {
+    mocks.activeProfile.mockReturnValue({ data: { ...ACTIVE_PROFILE, start_date: "2027-01-12", end_date: "2027-05-31" } });
+    const user = userEvent.setup();
+    render(<ProfileForm />);
+    await user.click(screen.getByRole("button", { name: "Create profile" }));
+    expect(screen.getAllByLabelText("Start date")[0]).toHaveValue("2027-01-12");
+    expect(screen.getAllByLabelText("Start date")[1]).toHaveValue("");
+    expect(screen.getAllByLabelText("End date")[1]).toHaveValue("");
+  });
 });

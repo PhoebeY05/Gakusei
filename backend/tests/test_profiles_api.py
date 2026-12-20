@@ -94,3 +94,46 @@ def test_active_inbox_changes_restart_watcher(client, monkeypatch) -> None:
 def test_profile_payload_validation(client) -> None:
     invalid = client.post("/profiles", json={"name": "", "home_country": "Ireland"})
     assert invalid.status_code == 422
+
+
+def test_profile_dates_create_edit_clear_and_isolate(client) -> None:
+    active = client.get("/profiles/active").json()
+    assert active["start_date"] is None
+    created = client.post("/profiles", json={
+        "name": "Winter exchange", "start_date": "2027-12-20", "end_date": "2028-02-29",
+    })
+    assert created.status_code == 201
+    profile = created.json()
+    assert profile["start_date"] == "2027-12-20"
+    assert profile["end_date"] == "2028-02-29"
+    assert client.get("/profiles/active").json()["start_date"] is None
+    url = f"/profiles/{profile['id']}"
+    assert client.patch(url, json={"end_date": "2028-03-02"}).json()["end_date"] == "2028-03-02"
+    assert client.post(f"{url}/activate").status_code == 200
+    assert client.get("/profiles/active").json()["start_date"] == "2027-12-20"
+    cleared = client.patch(url, json={"start_date": None, "end_date": None})
+    assert cleared.status_code == 200
+    assert cleared.json()["start_date"] is None
+    assert cleared.json()["end_date"] is None
+
+
+def test_invalid_profile_ranges_are_rejected_without_partial_changes(client) -> None:
+    for dates in [
+        {"start_date": "2027-01-01"},
+        {"end_date": "2027-01-01"},
+        {"start_date": "2027-02-01", "end_date": "2027-01-01"},
+        {"start_date": "2027-02-29", "end_date": "2027-03-01"},
+    ]:
+        assert client.post("/profiles", json={"name": "Invalid", **dates}).status_code == 422
+    profile = client.get("/profiles/active").json()
+    url = f"/profiles/{profile['id']}"
+    assert client.patch(url, json={
+        "start_date": "2027-01-01", "end_date": "2027-05-31",
+    }).status_code == 200
+    for patch in [{"start_date": "2027-06-01"}, {"end_date": None}]:
+        result = client.patch(url, json={"name": "Should not persist", **patch})
+        assert result.status_code == 422
+    unchanged = client.get("/profiles/active").json()
+    assert unchanged["name"] == profile["name"]
+    assert unchanged["start_date"] == "2027-01-01"
+    assert unchanged["end_date"] == "2027-05-31"

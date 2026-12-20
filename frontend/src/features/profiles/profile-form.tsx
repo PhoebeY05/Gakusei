@@ -7,6 +7,7 @@ import {
   useUpdateProfile,
 } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, type SelectOption } from "@/components/ui/select";
@@ -26,6 +27,8 @@ type ProfileFormValues = ProfileCreate;
 
 const NEW_PROFILE: ProfileFormValues = {
   name: "",
+  start_date: null,
+  end_date: null,
   inbox_dir: "",
   home_country: "IE",
   home_timezone: "Europe/Dublin",
@@ -36,6 +39,8 @@ const NEW_PROFILE: ProfileFormValues = {
 function formValues(profile: Profile): ProfileFormValues {
   return {
     name: profile.name,
+    start_date: profile.start_date ?? null,
+    end_date: profile.end_date ?? null,
     inbox_dir: profile.inbox_dir ?? "",
     home_country: profile.home_country,
     home_timezone: profile.home_timezone,
@@ -58,11 +63,13 @@ function ProfileFields({
   values,
   onChange,
   layout = "form",
+  invalidDates = false,
 }: {
   idPrefix: string;
   values: ProfileFormValues;
   onChange: (field: keyof ProfileFormValues, value: string) => void;
   layout?: "form" | "cards";
+  invalidDates?: boolean;
 }) {
   const nameField = (
     <div className="space-y-1.5">
@@ -89,6 +96,37 @@ function ProfileFields({
         maxLength={1024}
         onChange={(event) => onChange("inbox_dir", event.target.value)}
       />
+    </div>
+  );
+  const dateFields = (
+    <div className="space-y-2">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-start`}>Start date</Label>
+          <DatePicker
+            id={`${idPrefix}-start`}
+            value={values.start_date ?? ""}
+            max={values.end_date || undefined}
+            aria-describedby={`${idPrefix}-dates-help${invalidDates ? ` ${idPrefix}-error` : ""}`}
+            aria-invalid={invalidDates || undefined}
+            onValueChange={(value) => onChange("start_date", value)}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${idPrefix}-end`}>End date</Label>
+          <DatePicker
+            id={`${idPrefix}-end`}
+            value={values.end_date ?? ""}
+            min={values.start_date || undefined}
+            aria-describedby={`${idPrefix}-dates-help${invalidDates ? ` ${idPrefix}-error` : ""}`}
+            aria-invalid={invalidDates || undefined}
+            onValueChange={(value) => onChange("end_date", value)}
+          />
+        </div>
+      </div>
+      <p id={`${idPrefix}-dates-help`} className="text-xs text-muted-foreground">
+        These dates set the months shown on your dashboard. Leave both empty to use the current month.
+      </p>
     </div>
   );
   const countryField = (
@@ -146,14 +184,15 @@ function ProfileFields({
     return (
       <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
-          <h3 className="text-sm font-semibold">Profile details</h3>
+          <h2 className="text-sm font-semibold">Trip details</h2>
           <div className="mt-4 grid gap-4">
             {nameField}
+            {dateFields}
             {inboxField}
           </div>
         </section>
         <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
-          <h3 className="text-sm font-semibold">Home base & currencies</h3>
+          <h2 className="text-sm font-semibold">Home base & currencies</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {countryField}
             {timezoneField}
@@ -168,6 +207,7 @@ function ProfileFields({
   return (
     <div className="grid gap-4">
       {nameField}
+      {dateFields}
       {inboxField}
       {countryField}
       {timezoneField}
@@ -196,7 +236,19 @@ export function ProfileForm() {
     field: keyof ProfileFormValues,
     value: string,
   ) {
+    setSaved(false);
+    setError(null);
     setter((current) => ({ ...current, [field]: value }));
+  }
+
+  function dateError(form: ProfileFormValues) {
+    if (!!form.start_date !== !!form.end_date) {
+      return "Choose both a start and end date, or leave both empty.";
+    }
+    if (form.start_date && form.end_date && form.end_date < form.start_date) {
+      return "End date must be on or after start date.";
+    }
+    return null;
   }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
@@ -204,11 +256,15 @@ export function ProfileForm() {
     if (!activeProfile.data) return;
     setError(null);
     setSaved(false);
+    const invalidDates = dateError(values);
+    if (invalidDates) return setError(invalidDates);
     try {
       await updateProfile.mutateAsync({
         id: activeProfile.data.id,
         body: {
           ...values,
+          start_date: values.start_date || null,
+          end_date: values.end_date || null,
           inbox_dir: values.inbox_dir?.trim() || null,
         },
       });
@@ -221,9 +277,13 @@ export function ProfileForm() {
   async function createNewProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    const invalidDates = dateError(createValues);
+    if (invalidDates) return setError(invalidDates);
     try {
       await createProfile.mutateAsync({
         ...createValues,
+        start_date: createValues.start_date || null,
+        end_date: createValues.end_date || null,
         inbox_dir: createValues.inbox_dir?.trim() || null,
       });
       setCreateOpen(false);
@@ -235,16 +295,11 @@ export function ProfileForm() {
 
   return (
     <>
-      <section aria-labelledby="trip-profile-heading" className="space-y-5">
-        <header className="border-b border-border pb-4">
-          <h2 id="trip-profile-heading" className="text-lg font-semibold">
-            Trip profile
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Each profile keeps its own trips, transactions, budgets, and watched
-            statement folder.
-          </p>
-        </header>
+      <section aria-label="Trip profile" className="space-y-5">
+        <p className="text-sm text-muted-foreground">
+          Each profile keeps its own trips, transactions, budgets, and watched
+          statement folder.
+        </p>
         {activeProfile.isLoading ? (
           <div className="h-32 rounded-md bg-muted" aria-busy="true" />
         ) : activeProfile.isError ? (
@@ -258,8 +313,9 @@ export function ProfileForm() {
               values={values}
               onChange={(field, value) => change(setValues, field, value)}
               layout="cards"
+              invalidDates={!!error && !!dateError(values)}
             />
-            {error && <p role="alert" className="text-sm text-danger-foreground">{error}</p>}
+            {error && <p id="active-profile-error" role="alert" className="text-sm text-danger-foreground">{error}</p>}
             {saved && <p role="status" className="text-sm text-success-foreground">Profile saved.</p>}
             <div className="flex flex-wrap gap-2 pt-2">
               <Button type="submit" disabled={updateProfile.isPending}>
@@ -272,7 +328,7 @@ export function ProfileForm() {
                   setError(null);
                   setCreateValues(
                     activeProfile.data
-                      ? { ...formValues(activeProfile.data), name: "" }
+                      ? { ...formValues(activeProfile.data), name: "", start_date: null, end_date: null }
                       : NEW_PROFILE,
                   );
                   setCreateOpen(true);
@@ -296,9 +352,10 @@ export function ProfileForm() {
           <ProfileFields
             idPrefix="new-profile"
             values={createValues}
+            invalidDates={!!error && !!dateError(createValues)}
             onChange={(field, value) => change(setCreateValues, field, value)}
           />
-          {error && <p role="alert" className="text-sm text-danger-foreground">{error}</p>}
+          {error && <p id="new-profile-error" role="alert" className="text-sm text-danger-foreground">{error}</p>}
           <Button type="submit" disabled={createProfile.isPending}>
             {createProfile.isPending ? "Creating…" : "Add profile"}
           </Button>

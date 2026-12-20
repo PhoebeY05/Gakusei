@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useAccounts, useCategories, useCreateRecurring } from "@/api/hooks";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -165,23 +166,23 @@ export function RecurringDialog({ open, onClose }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="rec-start">Starts</Label>
-            <Input
+            <DatePicker
               id="rec-start"
-              type="date"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              max={endDate || undefined}
+              onValueChange={(value) => setStartDate(value)}
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="rec-end">Ends</Label>
-            <Input
+            <DatePicker
               id="rec-end"
-              type="date"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              min={startDate || undefined}
+              onValueChange={(value) => setEndDate(value)}
             />
           </div>
         </div>

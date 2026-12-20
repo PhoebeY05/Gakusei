@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { LocationPeriod, Runway } from "@/api/client";
 import { useLocations, useRunway } from "@/api/hooks";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -291,14 +292,14 @@ export function RunwayPage() {
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="rw-end-date">Target date</Label>
-                <Input
+                <DatePicker
                   id="rw-end-date"
-                  type="date"
+                  required
                   value={endDate}
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    setSelectedEndDate(e.target.value);
-                    run(e.target.value);
+                  onValueChange={(value) => {
+                    if (!value) return;
+                    setSelectedEndDate(value);
+                    run(value);
                   }}
                 />
               </div>

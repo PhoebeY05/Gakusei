@@ -314,10 +314,11 @@ export function useDismissReview() {
 
 // --- Dashboard / budgets / goal ---
 
-export function useDashboard(month?: string) {
+export function useDashboard(month?: string, enabled = true) {
   return useQuery({
     queryKey: ["dashboard", month ?? "current"],
     queryFn: () => api.getDashboard(month),
+    enabled,
   });
 }
 

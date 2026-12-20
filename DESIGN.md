@@ -330,6 +330,17 @@ cards, sheets, badges, and amount blocks share the same vocabulary across pages.
   Select menus use an anchored, collision-aware popover with a clear checked
   selection and keyboard focus state. Errors combine a danger boundary with text.
   Focus remains visible during error.
+- **Dates:** use the shared `DatePicker` (DayPicker + Radix Popover) for date-only
+  fields. Keep typed entry and native validation alongside an anchored calendar,
+  month/year navigation, Today, and optional Clear. Use date-only values without
+  UTC conversion. Calendar colours follow the active theme; Escape restores field
+  focus without closing a parent sheet. Date pairs stack on narrow screens.
+- **Profile months:** derive dashboard choices from the active profile's inclusive
+  start/end dates. Default to the current month within the range, otherwise its
+  nearest month. Undated profiles show the current month and a link to set dates.
+- **Settings hierarchy:** tabs identify each panel; omit duplicate panel headings
+  and the subtitle listing those same tabs. Preserve useful helper text and field
+  group headings.
 - **Focus:** 2px ring plus 2px surface-coloured separation, unclipped. Use the
   periwinkle sidebar ring on midnight blue. Focus remains distinct on selected controls.
 - **Icons:** retain Lucide, 1.75–2px stroke; 16px in rows, 20px in controls,

@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 
 import type { ReportRequest, ReportScope } from "@/api/client";
 import { useDownloadReport, useLocations, useReportPreview } from "@/api/hooks";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { countryName } from "@/lib/geo";
@@ -79,17 +79,12 @@ export function ReportExport() {
   const canDownload = ready && !!data && !preview.isFetching;
 
   return (
-    <section aria-labelledby="report-export-heading" className="space-y-5">
-      <header className="border-b border-border pb-4">
-        <h2 id="report-export-heading" className="text-lg font-semibold">
-          Export / Report
-        </h2>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          Build a keepsake PDF of your journey plus CSV and JSON backups of
-          every transaction in scope. Reading-only — nothing is changed or
-          deleted.
-        </p>
-      </header>
+    <section aria-label="Reports" className="space-y-5">
+      <p className="max-w-3xl text-sm text-muted-foreground">
+        Build a keepsake PDF of your journey plus CSV and JSON backups of
+        every transaction in scope. Reading-only — nothing is changed or
+        deleted.
+      </p>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <div className="space-y-5">
           <div className="space-y-1.5">
@@ -127,23 +122,23 @@ export function ReportExport() {
           )}
 
           {scope === "range" && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="report-start">From</Label>
-                <Input
+                <DatePicker
                   id="report-start"
-                  type="date"
                   value={start}
-                  onChange={(e) => setStart(e.target.value)}
+                  max={end || undefined}
+                  onValueChange={(value) => setStart(value)}
                 />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="report-end">To</Label>
-                <Input
+                <DatePicker
                   id="report-end"
-                  type="date"
                   value={end}
-                  onChange={(e) => setEnd(e.target.value)}
+                  min={start || undefined}
+                  onValueChange={(value) => setEnd(value)}
                 />
               </div>
             </div>

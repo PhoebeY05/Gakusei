@@ -123,10 +123,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const activeProfile = useActiveProfile();
   const quickAdd = useQuickAdd();
   const pendingReview = reviewCount.data?.count ?? 0;
-  const hideQuickAdd =
-    pathname === "/settings" ||
-    pathname === "/runway" ||
-    quickAdd.floatingActionHidden;
+  const showQuickAdd =
+    pathname === "/transactions" && !quickAdd.floatingActionHidden;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
@@ -194,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </main>
       </div>
-      {!hideQuickAdd && (
+      {showQuickAdd && (
         <Button
           onClick={quickAdd.open}
           size="icon"
