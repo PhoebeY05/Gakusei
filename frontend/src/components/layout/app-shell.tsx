@@ -4,6 +4,7 @@ import {
     Menu,
     Moon,
     PiggyBank,
+    ChartPie,
     Plane,
     Plus,
     Receipt,
@@ -33,6 +34,7 @@ const NAV: NavItem[] = [
   { to: "/transactions", label: "Transactions", icon: <Receipt /> },
   { to: "/trips", label: "Trips", icon: <Plane /> },
   { to: "/runway", label: "Runway", icon: <TrendingUp /> },
+  { to: "/budgets", label: "Budgets", icon: <ChartPie /> },
   { to: "/goals", label: "Goals", icon: <PiggyBank /> },
   { to: "/settings", label: "Settings", icon: <Settings /> },
 ];

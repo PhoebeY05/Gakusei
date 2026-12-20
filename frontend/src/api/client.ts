@@ -7,6 +7,11 @@ import type { components } from "@/api/schema";
 const BASE = "/api";
 
 export type Account = components["schemas"]["AccountOut"];
+export type BudgetPlan = {
+  month: string; country: string; base_days: number; trip_days: number;
+  rows: { id: number; name: string; slug: string; color_token: string; prediction: number; base: number; recurring: number; trips: number; source: string }[];
+  trips: { id: number; name: string; country: string; days: number; amount: number; lines: { category_id: number | null; amount: number }[] }[];
+};
 export type Category = components["schemas"]["CategoryOut"];
 export type CategoryCreate = components["schemas"]["CategoryCreate"];
 export type CategoryUpdate = components["schemas"]["CategoryUpdate"];
@@ -232,6 +237,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+  getBudgetPlan: (month: string) => request<BudgetPlan>(`/budgets/plan?month=${month}`),
   setBudget: (body: { category_id: number; month: string; amount_eur_minor: number }) =>
     request("/budgets", { method: "POST", body: JSON.stringify(body) }),
   copyLastMonthBudgets: (month: string) =>

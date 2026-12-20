@@ -484,3 +484,8 @@ export function useCreateBankAccount() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["accounts"] }),
   });
 }
+
+export function useBudgetPlan(month: string) {
+  const profile = useActiveProfile();
+  return useQuery({ queryKey: ["dashboard", "budget-plan", profile.data?.id, month], queryFn: () => api.getBudgetPlan(month), enabled: !!profile.data });
+}

@@ -88,3 +88,14 @@ def set_target(
     return SavingsGoalOut.model_validate(
         budget_svc.set_target(session, goal, payload.target_eur_minor)
     )
+
+
+@router.get("/budgets/plan")
+def budget_plan(month: date, session: Session = Depends(get_session)):
+    from app.analytics.budget_plan import plan_month
+    from app.fx.service import RateUnavailableError
+    from fastapi import HTTPException
+    try:
+        return plan_month(session, month)
+    except RateUnavailableError as exc:
+        raise HTTPException(status_code=422, detail="A recurring payment needs a cached EUR exchange rate before this plan can be calculated.") from exc

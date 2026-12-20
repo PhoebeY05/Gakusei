@@ -11,6 +11,7 @@ import { TransactionNavigation } from "@/components/layout/transaction-navigatio
 import { AppShell } from "@/components/layout/app-shell";
 import { PlaceholderPage } from "@/components/placeholder-page";
 import { DashboardPage } from "@/pages/dashboard-page";
+import { BudgetsPage } from "@/pages/budgets-page";
 import { GoalsPage } from "@/pages/goals-page";
 import { RecurringPage } from "@/pages/recurring-page";
 import { ReviewPage } from "@/pages/review-page";
@@ -28,6 +29,7 @@ const REAL_PAGES: Record<string, () => ReactNode> = {
   "/trip-planner": () => <TripsPage initialView="planner" />,
   "/recurring": () => <RecurringPage />,
   "/runway": () => <RunwayPage />,
+  "/budgets": () => <BudgetsPage />,
   "/goals": () => <GoalsPage />,
   "/settings": () => <SettingsPage />,
 };
@@ -49,6 +51,7 @@ type PageDef = {
 
 // Placeholder route definitions. Real components are swapped in per task.
 const PAGES: PageDef[] = [
+  { path: "/budgets", title: "Budgets", description: "Plan next month’s category budgets.", plannedFor: "" },
   {
     path: "/",
     title: "Dashboard",
