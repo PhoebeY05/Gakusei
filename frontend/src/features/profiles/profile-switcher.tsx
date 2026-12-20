@@ -25,6 +25,7 @@ export function ProfileSwitcher() {
       <Select
         id="active-profile-switcher"
         aria-label="Active trip profile"
+        className="gap-1.5 px-2 text-sm"
         value={String(active.data.id)}
         disabled={activate.isPending}
         options={profiles.data.map((profile) => ({

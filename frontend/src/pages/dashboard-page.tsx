@@ -3,12 +3,6 @@ import { useState } from "react";
 
 import type { Dashboard } from "@/api/client";
 import { useDashboard, useForecast } from "@/api/hooks";
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import {
     CategoryBudgetChart,
@@ -33,71 +27,71 @@ function HeadlineTotal({ data }: { data: Dashboard }) {
     year: "numeric",
   });
   return (
-    <Card className="border-transparent bg-accent text-accent-foreground">
-      <CardHeader>
-        <CardTitle as="h2" className="text-sm font-medium text-accent-foreground/80">
-          Spent in {monthName}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="metric-amount tabular-nums">{eur(animated)}</p>
-        <p className="type-meta mt-1 text-accent-foreground/80 tabular-nums">
-          {formatMoney(data.total.spent_sgd_minor, "SGD")}
-        </p>
-      </CardContent>
-    </Card>
+    <section className="rounded-lg bg-accent px-6 py-5 text-accent-foreground">
+      <h2 className="text-sm font-medium text-accent-foreground/80">
+        Spent in {monthName}
+      </h2>
+      <p className="metric-amount mt-2 tabular-nums">{eur(animated)}</p>
+      <p className="type-meta mt-1 text-accent-foreground/80 tabular-nums">
+        {formatMoney(data.total.spent_sgd_minor, "SGD")}
+      </p>
+    </section>
   );
 }
 
-function CategoryBudgets({ data }: { data: Dashboard }) {
+function CategoryBudgets({
+  data,
+  className,
+}: {
+  data: Dashboard;
+  className?: string;
+}) {
   const overBudget = data.by_category.filter(
     (c) => c.budget_eur_minor != null && c.spent_eur_minor > c.budget_eur_minor,
   );
   return (
-    <Card className="md:col-span-2">
-      <CardHeader>
-        <CardTitle as="h2">Spending by category</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {data.by_category.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No spending this month.</p>
-        ) : (
-          <>
-            <CategoryBudgetChart data={data.by_category} />
-            <div className="space-y-1.5">
-              {data.by_category
-                .filter((c) => c.budget_eur_minor != null)
-                .map((c) => {
-                  const over =
-                    c.budget_eur_minor != null &&
-                    c.spent_eur_minor > c.budget_eur_minor;
-                  return (
-                    <div
-                      key={c.category_id ?? c.category_name}
-                      className="flex items-center justify-between text-sm"
+    <section
+      className={cn("min-w-0 space-y-3 border-t border-border pt-5", className)}
+    >
+      <h2 className="text-lg font-semibold">Spending by category</h2>
+      {data.by_category.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No spending this month.</p>
+      ) : (
+        <>
+          <CategoryBudgetChart data={data.by_category} />
+          <div className="space-y-1.5">
+            {data.by_category
+              .filter((c) => c.budget_eur_minor != null)
+              .map((c) => {
+                const over =
+                  c.budget_eur_minor != null &&
+                  c.spent_eur_minor > c.budget_eur_minor;
+                return (
+                  <div
+                    key={c.category_id ?? c.category_name}
+                    className="flex items-center justify-between text-sm"
+                  >
+                    <span>{c.category_name}</span>
+                    <span
+                      className={cn(
+                        "tabular-nums",
+                        over ? DANGER_TEXT : "text-muted-foreground",
+                      )}
                     >
-                      <span>{c.category_name}</span>
-                      <span
-                        className={cn(
-                          "tabular-nums",
-                          over ? DANGER_TEXT : "text-muted-foreground",
-                        )}
-                      >
-                        {eur(c.spent_eur_minor)} / {eur(c.budget_eur_minor!)}
-                      </span>
-                    </div>
-                  );
-                })}
-            </div>
-            {overBudget.length > 0 && (
-              <p className="rounded-md bg-danger-surface px-3 py-2 text-sm text-danger-foreground">
-                Over budget: {overBudget.map((c) => c.category_name).join(", ")}
-              </p>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+                      {eur(c.spent_eur_minor)} / {eur(c.budget_eur_minor!)}
+                    </span>
+                  </div>
+                );
+              })}
+          </div>
+          {overBudget.length > 0 && (
+            <p className="rounded-md bg-danger-surface px-3 py-2 text-sm text-danger-foreground">
+              Over budget: {overBudget.map((c) => c.category_name).join(", ")}
+            </p>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
@@ -106,83 +100,129 @@ function BaseVsTrips({ data }: { data: Dashboard }) {
   const trips = data.base_vs_trips.trips_eur_minor as number;
   const total = base + trips || 1;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2">Base vs trips</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex h-3 overflow-hidden rounded-full bg-muted">
-          <div
-            className="bg-primary"
-            style={{ width: `${(base / total) * 100}%` }}
-          />
-          <div
-            className="bg-chart-trip"
-            style={{ width: `${(trips / total) * 100}%` }}
-          />
+    <section className="space-y-3">
+      <h2 className="text-sm font-semibold">Base vs trips</h2>
+      <div className="flex h-3 overflow-hidden rounded-full bg-muted">
+        <div
+          className="bg-primary"
+          style={{ width: `${(base / total) * 100}%` }}
+        />
+        <div
+          className="bg-chart-trip"
+          style={{ width: `${(trips / total) * 100}%` }}
+        />
+      </div>
+      <div className="grid gap-2 text-sm">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="size-2 shrink-0 rounded-full bg-primary" />
+            <span className="truncate">Dublin base</span>
+          </span>
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            {eur(base)}
+          </span>
         </div>
-        <div className="grid gap-2 text-sm sm:grid-cols-2">
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-full bg-primary" />
-              <span className="truncate">Dublin base</span>
-            </span>
-            <span className="shrink-0 tabular-nums text-muted-foreground">
-              {eur(base)}
-            </span>
-          </div>
-          <div className="flex min-w-0 items-center justify-between gap-2">
-            <span className="inline-flex min-w-0 items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-full bg-chart-trip" />
-              <span>Trips</span>
-            </span>
-            <span className="shrink-0 tabular-nums text-muted-foreground">
-              {eur(trips)}
-            </span>
-          </div>
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <span className="size-2 shrink-0 rounded-full bg-chart-trip" />
+            <span>Trips</span>
+          </span>
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            {eur(trips)}
+          </span>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
-function EmergencyFund({ data }: { data: Dashboard }) {
+function EmergencyFund({
+  data,
+  className,
+}: {
+  data: Dashboard;
+  className?: string;
+}) {
   const g = data.emergency;
   const pct =
     g.target_eur_minor > 0
       ? Math.min(100, (g.contributed_eur_minor / g.target_eur_minor) * 100)
       : 0;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h2" className="flex items-center gap-2">
-          <PiggyBank className="size-4 text-cat-emergency" />
-          Emergency fund
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <p className="text-2xl font-semibold tabular-nums">
-          {eur(g.contributed_eur_minor)}
-        </p>
-        {g.target_eur_minor > 0 ? (
-          <>
-            <div className="h-2 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-cat-emergency"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {Math.round(pct)}% of {eur(g.target_eur_minor)} goal
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Set a target in Goals to track progress.
+    <section className={cn("space-y-2", className)}>
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
+        <PiggyBank className="size-4 text-cat-emergency" />
+        Emergency fund
+      </h2>
+      <p className="text-2xl font-semibold tabular-nums">
+        {eur(g.contributed_eur_minor)}
+      </p>
+      {g.target_eur_minor > 0 ? (
+        <>
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-cat-emergency"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {Math.round(pct)}% of {eur(g.target_eur_minor)} goal
           </p>
-        )}
-      </CardContent>
-    </Card>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Set a target in Goals to track progress.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function DashboardContext({
+  data,
+  className,
+}: {
+  data: Dashboard;
+  className?: string;
+}) {
+  return (
+    <div className={cn("grid gap-5 sm:grid-cols-2 xl:grid-cols-1", className)}>
+      <BaseVsTrips data={data} />
+      <EmergencyFund
+        data={data}
+        className="border-t border-border pt-4 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0 xl:border-l-0 xl:border-t xl:pl-0 xl:pt-4"
+      />
+    </div>
+  );
+}
+
+function CountrySpending({
+  data,
+  className,
+}: {
+  data: Dashboard;
+  className?: string;
+}) {
+  return (
+    <section
+      className={cn("min-w-0 space-y-3 border-t border-border pt-5", className)}
+    >
+      <h2 className="text-lg font-semibold">Spending by country</h2>
+      <CountryPie data={data.by_country} />
+      <div className="mt-2 space-y-1">
+        {data.by_country.slice(0, 5).map((country) => (
+          <div
+            key={country.country}
+            className="flex justify-between text-sm"
+          >
+            <span>{countryName(country.country)}</span>
+            <span className="tabular-nums text-muted-foreground">
+              {eur(country.spent_eur_minor)}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -243,10 +283,17 @@ export function DashboardPage() {
     return (
       <div className="page-container page-container--wide space-y-6">
         {header}
-        <div className="grid gap-4 md:grid-cols-3" aria-busy="true">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-40 rounded-lg bg-muted" />
-          ))}
+        <div
+          className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,1fr)]"
+          aria-busy="true"
+        >
+          <div className="h-36 rounded-lg bg-accent/70" />
+          <div className="space-y-4 md:col-start-2 md:row-start-1">
+            <div className="h-20 rounded-md bg-muted" />
+            <div className="h-20 rounded-md bg-muted" />
+          </div>
+          <div className="h-56 border-t border-border pt-5 md:col-span-2 lg:col-start-1 lg:row-start-2" />
+          <div className="h-40 border-t border-border pt-5 md:col-start-2 lg:row-start-2" />
         </div>
       </div>
     );
@@ -273,80 +320,60 @@ export function DashboardPage() {
 
       <ForecastWarning month={month} />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,1fr)]">
         <HeadlineTotal data={data} />
-        <BaseVsTrips data={data} />
-        <EmergencyFund data={data} />
-        <CategoryBudgets data={data} />
-        <Card>
-          <CardHeader>
-            <CardTitle as="h2">Spending by country</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CountryPie data={data.by_country} />
-            <div className="mt-2 space-y-1">
-              {data.by_country.slice(0, 5).map((c) => (
-                <div
-                  key={c.country}
-                  className="flex justify-between text-sm"
-                >
-                  <span>{countryName(c.country)}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {eur(c.spent_eur_minor)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <DashboardContext
+          data={data}
+          className="md:col-start-2 md:row-start-1"
+        />
+        <CategoryBudgets
+          data={data}
+          className="md:col-span-2 lg:col-start-1 lg:row-start-2"
+        />
+        <CountrySpending
+          data={data}
+          className="md:col-start-2 lg:row-start-2"
+        />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card className="md:col-span-2">
-          <CardHeader>
-            <CardTitle as="h2" className="flex items-center gap-2">
-              <TrendingUp className="size-4 text-primary" />
-              Last 12 weeks
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <WeeklyTrendChart data={data.weekly_trend} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle as="h2">Top merchants</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1.5">
-            {data.top_merchants.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nothing yet.</p>
-            ) : (
-              data.top_merchants.map((m) => (
-                <div
-                  key={m.merchant}
-                  className="flex justify-between text-sm"
-                >
-                  <span className="truncate">{m.merchant}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {eur(m.spent_eur_minor)}
-                  </span>
-                </div>
-              ))
-            )}
-            <div className="mt-3 flex justify-between border-t border-border pt-2 text-sm">
-              <span className="text-muted-foreground">Cash</span>
-              <span className="tabular-nums">
-                {eur(data.cash_vs_card.cash_eur_minor as number)}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Card</span>
-              <span className="tabular-nums">
-                {eur(data.cash_vs_card.card_eur_minor as number)}
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,1fr)]">
+        <section className="min-w-0 space-y-3 border-t border-border pt-5 md:col-span-2 lg:col-span-1">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
+            <TrendingUp className="size-4 text-primary" />
+            Last 12 weeks
+          </h2>
+          <WeeklyTrendChart data={data.weekly_trend} />
+        </section>
+        <section className="min-w-0 space-y-1.5 border-t border-border pt-5">
+          <h2 className="mb-3 text-lg font-semibold">Top merchants</h2>
+          {data.top_merchants.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nothing yet.</p>
+          ) : (
+            data.top_merchants.map((m) => (
+              <div
+                key={m.merchant}
+                className="flex justify-between text-sm"
+              >
+                <span className="truncate">{m.merchant}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {eur(m.spent_eur_minor)}
+                </span>
+              </div>
+            ))
+          )}
+          <div className="mt-3 flex justify-between border-t border-border pt-2 text-sm">
+            <span className="text-muted-foreground">Cash</span>
+            <span className="tabular-nums">
+              {eur(data.cash_vs_card.cash_eur_minor as number)}
+            </span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span className="text-muted-foreground">Card</span>
+            <span className="tabular-nums">
+              {eur(data.cash_vs_card.card_eur_minor as number)}
+            </span>
+          </div>
+        </section>
       </div>
     </div>
   );

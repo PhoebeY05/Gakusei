@@ -25,6 +25,7 @@ vi.mock("@/api/hooks", () => ({
 }));
 
 import { CategoryEditor } from "@/features/categories/category-editor";
+import { chooseOption } from "@/test/select";
 
 const CATEGORIES = [
   {
@@ -101,9 +102,17 @@ describe("CategoryEditor", () => {
     const user = userEvent.setup();
     render(<CategoryEditor />);
 
+    expect(screen.getByLabelText("New category names")).not.toBeVisible();
+    await user.click(screen.getByText("Categories"));
+    await user.click(screen.getByRole("button", { name: "Edit Food" }));
+    expect(screen.queryByRole("textbox", { name: "Transport name" })).not.toBeInTheDocument();
     await user.clear(screen.getByRole("textbox", { name: "Food name" }));
     await user.type(screen.getByRole("textbox", { name: "Food name" }), "Groceries");
-    await user.selectOptions(screen.getByLabelText("Color for Food"), "cat-social");
+    await chooseOption(
+      user,
+      screen.getByLabelText("Color for Food"),
+      "social",
+    );
     await user.click(screen.getByRole("button", { name: "Save Food" }));
     await waitFor(() =>
       expect(mocks.updateCategory).toHaveBeenCalledWith({
@@ -120,28 +129,56 @@ describe("CategoryEditor", () => {
       }),
     );
 
-    await user.type(screen.getByLabelText("New category name"), "Books");
-    await user.click(screen.getByRole("button", { name: "Add category" }));
-    await waitFor(() =>
-      expect(mocks.createCategory).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "Books", group: "spending" }),
-      ),
+    await user.type(
+      screen.getByLabelText("New category names"),
+      "Books\nHealth",
+    );
+    await user.click(screen.getByRole("button", { name: "Add categories" }));
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledTimes(2));
+    expect(mocks.createCategory).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ name: "Books", group: "spending" }),
+    );
+    expect(mocks.createCategory).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ name: "Health", group: "spending" }),
     );
 
-    await user.type(screen.getByLabelText("Merchant pattern"), "corner shop");
-    await user.selectOptions(screen.getByLabelText("New rule match type"), "exact");
-    await user.selectOptions(screen.getByLabelText("New rule category"), "2");
-    await user.click(screen.getByRole("button", { name: "Add rule" }));
-    await waitFor(() =>
-      expect(mocks.createRule).toHaveBeenCalledWith(
-        expect.objectContaining({
-          pattern: "corner shop",
-          match_type: "exact",
-          category_id: 2,
-        }),
-      ),
+    await user.click(screen.getByText("Merchant rules"));
+    await user.type(
+      screen.getByLabelText("Merchant patterns"),
+      "corner shop\nbookstore",
+    );
+    await chooseOption(
+      user,
+      screen.getByLabelText("Match type"),
+      "Exact match",
+    );
+    await chooseOption(
+      user,
+      screen.getByLabelText("Category"),
+      "Transport",
+    );
+    await user.click(screen.getByRole("button", { name: "Add rules" }));
+    await waitFor(() => expect(mocks.createRule).toHaveBeenCalledTimes(2));
+    expect(mocks.createRule).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        pattern: "corner shop",
+        match_type: "exact",
+        category_id: 2,
+      }),
+    );
+    expect(mocks.createRule).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        pattern: "bookstore",
+        match_type: "exact",
+        category_id: 2,
+      }),
     );
 
+    await user.click(screen.getByRole("button", { name: "Edit rule tesco" }));
     fireEvent.change(screen.getByLabelText("Pattern"), {
       target: { value: "tesco express" },
     });
@@ -158,12 +195,45 @@ describe("CategoryEditor", () => {
     await waitFor(() => expect(mocks.deleteRule).toHaveBeenCalledWith(10));
   });
 
-  it("does not offer deletion for system or Emergency categories", () => {
+  it("keeps only unprocessed category names when batch creation fails", async () => {
+    mocks.createCategory
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new Error("Category already exists"));
+    const user = userEvent.setup();
+    render(<CategoryEditor />);
+
+    await user.click(screen.getByText("Categories"));
+    await user.type(
+      screen.getByLabelText("New category names"),
+      "Books\nHealth\nTravel",
+    );
+    await user.click(screen.getByRole("button", { name: "Add categories" }));
+
+    await waitFor(() => expect(mocks.createCategory).toHaveBeenCalledTimes(2));
+    expect(mocks.createCategory).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ name: "Books" }),
+    );
+    expect(mocks.createCategory).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ name: "Health" }),
+    );
+    expect(screen.getByLabelText("New category names")).toHaveValue(
+      "Health\nTravel",
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Added 1 of 3 categories",
+    );
+  });
+
+  it("does not offer deletion for system or Emergency categories", async () => {
     mocks.categories.mockReturnValue({
       data: CATEGORIES.filter((category) => category.id > 2),
       isLoading: false,
     });
+    const user = userEvent.setup();
     render(<CategoryEditor />);
+    await user.click(screen.getByText("Categories"));
 
     expect(screen.getAllByText("Protected")).toHaveLength(2);
     expect(

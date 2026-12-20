@@ -44,6 +44,7 @@ function ReviewCard({
   tx,
   categories,
   active,
+  onActivate,
   onResolveCategory,
   onResolveCountry,
   onDismiss,
@@ -51,6 +52,7 @@ function ReviewCard({
   tx: Transaction;
   categories: Category[];
   active: boolean;
+  onActivate: () => void;
   onResolveCategory: (categoryId: number, learn: boolean) => void;
   onResolveCountry: (country: string) => void;
   onDismiss: () => void;
@@ -61,11 +63,18 @@ function ReviewCard({
   return (
     <Card
       className={cn(
-        active && "border-primary/50 bg-accent/40",
+        "transition-colors",
+        active && "border-primary/50 bg-accent/30",
       )}
     >
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-4">
+      <CardContent className="space-y-4 p-4 sm:p-5">
+        <button
+          type="button"
+          className="flex w-full items-start justify-between gap-4 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          aria-label={`Select ${tx.merchant ?? tx.raw_description ?? "transaction"} for review`}
+          aria-pressed={active}
+          onClick={onActivate}
+        >
           <div className="min-w-0">
             <div className="font-medium">
               {tx.merchant ?? tx.raw_description ?? "Unknown"}
@@ -78,7 +87,7 @@ function ReviewCard({
             </div>
           </div>
           <MoneyAmount tx={tx} />
-        </div>
+        </button>
 
         <ReasonBadges reasons={tx.review_reasons} />
 
@@ -206,7 +215,7 @@ export function ReviewPage() {
   }, [items, activeIndex, spendingCats, dismiss, resolveCategory]);
 
   return (
-    <div className="page-container page-container--reading space-y-6" ref={containerRef}>
+    <div className="page-container page-container--wide space-y-6" ref={containerRef}>
       <div className="page-header">
         <div>
           <h1 className="page-title">Review</h1>
@@ -222,7 +231,7 @@ export function ReviewPage() {
       {showHelp && (
         <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
           <p className="font-medium">Keyboard shortcuts</p>
-          <ul className="mt-1 grid grid-cols-2 gap-x-6 gap-y-0.5 text-muted-foreground">
+          <ul className="mt-1 grid gap-x-6 gap-y-0.5 text-muted-foreground sm:grid-cols-2">
             <li>
               <kbd>j</kbd> / <kbd>k</kbd> — move between items
             </li>
@@ -261,19 +270,26 @@ export function ReviewPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {items.map((tx, i) => (
-            <ReviewCard
-              key={tx.id}
-              tx={tx}
-              categories={categories.data ?? []}
-              active={i === activeIndex}
-              onResolveCategory={(cid, learn) => resolveCategory(tx, cid, learn)}
-              onResolveCountry={(c) => resolveCountry(tx, c)}
-              onDismiss={() => dismiss.mutate(tx.id)}
-            />
-          ))}
-        </div>
+        <>
+          <p className="text-sm text-muted-foreground" aria-live="polite">
+            Reviewing item {activeIndex + 1} of {items.length}. Select a card or
+            use j / k to move.
+          </p>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {items.map((tx, i) => (
+              <ReviewCard
+                key={tx.id}
+                tx={tx}
+                categories={categories.data ?? []}
+                active={i === activeIndex}
+                onActivate={() => setActiveIndex(i)}
+                onResolveCategory={(cid, learn) => resolveCategory(tx, cid, learn)}
+                onResolveCountry={(c) => resolveCountry(tx, c)}
+                onDismiss={() => dismiss.mutate(tx.id)}
+              />
+            ))}
+          </div>
+        </>
       )}
     </div>
   );

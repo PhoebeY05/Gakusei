@@ -13,6 +13,7 @@
     "gen:api": "openapi-typescript http://127.0.0.1:8787/openapi.json -o src/api/schema.ts"
   },
   "dependencies": {
+    "@radix-ui/react-select": "^2.5.1",
     "@tanstack/react-query": "^5.62.0",
     "@tanstack/react-router": "^1.87.0",
     "class-variance-authority": "^0.7.1",

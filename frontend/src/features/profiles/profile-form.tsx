@@ -7,7 +7,6 @@ import {
   useUpdateProfile,
 } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, type SelectOption } from "@/components/ui/select";
@@ -58,70 +57,122 @@ function ProfileFields({
   idPrefix,
   values,
   onChange,
+  layout = "form",
 }: {
   idPrefix: string;
   values: ProfileFormValues;
   onChange: (field: keyof ProfileFormValues, value: string) => void;
+  layout?: "form" | "cards";
 }) {
+  const nameField = (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${idPrefix}-name`} className="block">
+        Profile name
+      </Label>
+      <Input
+        id={`${idPrefix}-name`}
+        className="max-w-xs"
+        value={values.name}
+        maxLength={120}
+        required
+        onChange={(event) => onChange("name", event.target.value)}
+      />
+    </div>
+  );
+  const inboxField = (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${idPrefix}-inbox`}>Watched folder</Label>
+      <Input
+        id={`${idPrefix}-inbox`}
+        className="max-w-lg"
+        value={values.inbox_dir ?? ""}
+        maxLength={1024}
+        onChange={(event) => onChange("inbox_dir", event.target.value)}
+      />
+    </div>
+  );
+  const countryField = (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${idPrefix}-country`}>Home country</Label>
+      <Select
+        id={`${idPrefix}-country`}
+        className="max-w-sm"
+        value={values.home_country ?? ""}
+        options={optionsWithCurrent(countryOptions, values.home_country)}
+        onChange={(event) => onChange("home_country", event.target.value)}
+      />
+    </div>
+  );
+  const timezoneField = (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${idPrefix}-timezone`}>Home timezone</Label>
+      <Select
+        id={`${idPrefix}-timezone`}
+        className="max-w-sm"
+        value={values.home_timezone ?? ""}
+        options={optionsWithCurrent(timezoneOptions, values.home_timezone)}
+        onChange={(event) => onChange("home_timezone", event.target.value)}
+      />
+    </div>
+  );
+  const primaryCurrencyField = (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${idPrefix}-primary-currency`}>Primary currency</Label>
+      <Select
+        id={`${idPrefix}-primary-currency`}
+        className="max-w-sm"
+        value={values.primary_currency ?? ""}
+        options={optionsWithCurrent(currencyOptions, values.primary_currency)}
+        onChange={(event) => onChange("primary_currency", event.target.value)}
+      />
+    </div>
+  );
+  const secondaryCurrencyField = (
+    <div className="space-y-1.5">
+      <Label htmlFor={`${idPrefix}-secondary-currency`}>
+        Secondary currency
+      </Label>
+      <Select
+        id={`${idPrefix}-secondary-currency`}
+        className="max-w-sm"
+        value={values.secondary_currency ?? ""}
+        options={optionsWithCurrent(currencyOptions, values.secondary_currency)}
+        onChange={(event) => onChange("secondary_currency", event.target.value)}
+      />
+    </div>
+  );
+
+  if (layout === "cards") {
+    return (
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <h3 className="text-sm font-semibold">Profile details</h3>
+          <div className="mt-4 grid gap-4">
+            {nameField}
+            {inboxField}
+          </div>
+        </section>
+        <section className="rounded-lg border border-border bg-card p-4 sm:p-5">
+          <h3 className="text-sm font-semibold">Home base & currencies</h3>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {countryField}
+            {timezoneField}
+            {primaryCurrencyField}
+            {secondaryCurrencyField}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="grid gap-4">
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-name`}>Profile name</Label>
-        <Input
-          id={`${idPrefix}-name`}
-          value={values.name}
-          maxLength={120}
-          required
-          onChange={(event) => onChange("name", event.target.value)}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-inbox`}>Watched folder</Label>
-        <Input
-          id={`${idPrefix}-inbox`}
-          value={values.inbox_dir ?? ""}
-          maxLength={1024}
-          onChange={(event) => onChange("inbox_dir", event.target.value)}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-country`}>Home country</Label>
-        <Select
-          id={`${idPrefix}-country`}
-          value={values.home_country ?? ""}
-          options={optionsWithCurrent(countryOptions, values.home_country)}
-          onChange={(event) => onChange("home_country", event.target.value)}
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label htmlFor={`${idPrefix}-timezone`}>Home timezone</Label>
-        <Select
-          id={`${idPrefix}-timezone`}
-          value={values.home_timezone ?? ""}
-          options={optionsWithCurrent(timezoneOptions, values.home_timezone)}
-          onChange={(event) => onChange("home_timezone", event.target.value)}
-        />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-primary-currency`}>Primary currency</Label>
-          <Select
-            id={`${idPrefix}-primary-currency`}
-            value={values.primary_currency ?? ""}
-            options={optionsWithCurrent(currencyOptions, values.primary_currency)}
-            onChange={(event) => onChange("primary_currency", event.target.value)}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-secondary-currency`}>Secondary currency</Label>
-          <Select
-            id={`${idPrefix}-secondary-currency`}
-            value={values.secondary_currency ?? ""}
-            options={optionsWithCurrent(currencyOptions, values.secondary_currency)}
-            onChange={(event) => onChange("secondary_currency", event.target.value)}
-          />
-        </div>
-      </div>
+      {nameField}
+      {inboxField}
+      {countryField}
+      {timezoneField}
+      {primaryCurrencyField}
+      {secondaryCurrencyField}
     </div>
   );
 }
@@ -183,17 +234,19 @@ export function ProfileForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Trip profile</CardTitle>
-        <CardDescription>
-          Each profile keeps its own trips, transactions, budgets, and watched
-          statement folder.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <>
+      <section aria-labelledby="trip-profile-heading" className="space-y-5">
+        <header className="border-b border-border pb-4">
+          <h2 id="trip-profile-heading" className="text-lg font-semibold">
+            Trip profile
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Each profile keeps its own trips, transactions, budgets, and watched
+            statement folder.
+          </p>
+        </header>
         {activeProfile.isLoading ? (
-          <div className="h-48 rounded-md bg-muted" />
+          <div className="h-32 rounded-md bg-muted" aria-busy="true" />
         ) : activeProfile.isError ? (
           <p role="alert" className="text-sm text-danger-foreground">
             {activeProfile.error.message}
@@ -204,10 +257,11 @@ export function ProfileForm() {
               idPrefix="active-profile"
               values={values}
               onChange={(field, value) => change(setValues, field, value)}
+              layout="cards"
             />
             {error && <p role="alert" className="text-sm text-danger-foreground">{error}</p>}
             {saved && <p role="status" className="text-sm text-success-foreground">Profile saved.</p>}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2 pt-2">
               <Button type="submit" disabled={updateProfile.isPending}>
                 {updateProfile.isPending ? "Saving…" : "Save profile settings"}
               </Button>
@@ -231,7 +285,7 @@ export function ProfileForm() {
         ) : (
           <p role="alert" className="text-sm text-danger-foreground">No active profile found.</p>
         )}
-      </CardContent>
+      </section>
       <Sheet
         open={createOpen}
         onClose={() => setCreateOpen(false)}
@@ -250,6 +304,6 @@ export function ProfileForm() {
           </Button>
         </form>
       </Sheet>
-    </Card>
+    </>
   );
 }

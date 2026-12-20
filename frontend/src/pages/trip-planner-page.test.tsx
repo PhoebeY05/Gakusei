@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
 import { TripPlannerPage } from "@/pages/trip-planner-page";
+import { chooseOption } from "@/test/select";
 
 vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
@@ -66,10 +67,13 @@ describe("TripPlannerPage", () => {
   });
 
   it("renders the destination dropdown from the endpoint", async () => {
+    const user = userEvent.setup();
     renderPage();
-    const select = (await screen.findByLabelText(
-      "Destination",
-    )) as HTMLSelectElement;
+    const select = await screen.findByRole("combobox", {
+      name: "Destination",
+    });
+    await waitFor(() => expect(select).toBeEnabled());
+    await user.click(select);
     await waitFor(() =>
       expect(screen.getByRole("option", { name: "Lisbon (PT)" })).toBeInTheDocument(),
     );
@@ -79,9 +83,11 @@ describe("TripPlannerPage", () => {
   it("recommends a budget and renders the total plus category lines", async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole("option", { name: "Lisbon (PT)" });
-
-    await user.selectOptions(screen.getByLabelText("Destination"), "Lisbon");
+    const destination = await screen.findByRole("combobox", {
+      name: "Destination",
+    });
+    await waitFor(() => expect(destination).toBeEnabled());
+    await chooseOption(user, destination, "Lisbon (PT)");
     await user.click(screen.getByRole("button", { name: /recommend budget/i }));
 
     await waitFor(() =>

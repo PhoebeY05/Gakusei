@@ -1,8 +1,8 @@
 # Design identity: Field Ledger
 
 > **Task 16 · Blue hour palette selected · 20 December 2026**
-> The user selected this palette. The presentation-only implementation remains
-> under review; this does not change product behavior, data, or APIs.
+> The user selected this palette. Existing workflows may be reorganised visually,
+> but financial behavior, data, and APIs remain unchanged.
 
 ## The design in one minute
 
@@ -230,8 +230,8 @@ entries close together. Density follows the task within one visual system.
 | `space-1/2/3/4/5/6/8/10/12` | 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48px | Shared scale |
 | `layout-sidebar` | 240px | Existing desktop shell width |
 | `layout-header` | 56px | Quiet utility header |
-| `layout-content` | 1200px maximum | Dashboard and tables |
-| `layout-reading` | 960px maximum | Settings and form-led pages |
+| `layout-content` | 1200px maximum | Dashboard, tables, and settings |
+| `layout-reading` | 960px maximum | Focused form-led pages |
 | `layout-gutter` | 16px small; 24px md; 32px lg | Page padding |
 | `layout-section-gap` | 24px small; 32px desktop | Major groups |
 | `layout-card-gap` | 16px | Dashboard grid |
@@ -266,20 +266,21 @@ and spacing. Large money figures use ordinary foreground text.
 
 At 1440px, preserve the 240px sidebar and 56px utility header. Align the serif page
 title left and the existing month selector right. Any existing forecast warning
-follows. The first row retains total spending, base/trip split, and emergency goal.
-Give spending the strongest type emphasis and a pale accent surface with foreground
-text; supporting cards use standard surfaces.
+follows. Use an asymmetric two-column composition: spending total and category
+budgets lead the broad column; base/trip split, emergency goal, and countries form
+a narrower supporting rail. Give spending the strongest type emphasis and a pale
+accent surface with foreground text; supporting cards use standard surfaces.
 
-The category-budget chart takes the broad column beside country spending. The
-weekly trend and merchant summary follow. No introductory banner or decorative
-hero should push actual money below the first viewport.
+The weekly trend and merchant summary follow in the same broad/supporting ratio.
+No introductory banner or decorative hero should push actual money below the
+first viewport.
 
 Desktop composition using existing content:
 
 ```text
 midnight sidebar | Dashboard                            [Month]
                | [Forecast warning, when present]
-               | [Spending total] [Base vs trips] [Emergency goal]
+               | [Spending total                    ] [Base/trips | Emergency goal]
                | [Category spending and budgets      ] [Countries]
                | [Last 12 weeks                      ] [Merchants]
 ```
@@ -295,23 +296,28 @@ accent; hover uses muted; focus belongs to the actual control. Inline editors mu
 not make the row jump. Keep actions discoverable without hover. Long merchants can
 wrap; amounts, currencies, and review reasons must not be truncated.
 
-Review keeps its current card/list workflow. Use a thin accent edge and selection
-surface on the active item, separate from keyboard focus. Merchant and amount lead;
-date/location, labelled amber reasons, and correction controls follow. Consistent
-alignment makes each item predictable. Preserve shortcuts and keyboard order.
+The account filter remains a dropdown; transaction types become an immediately
+visible, horizontally scrollable button group with a readable result count. Amount
+editing stays inline and is visibly signposted.
+
+Review keeps its card/list workflow rather than opening a separate detail panel.
+On wide screens, cards use two columns; selecting a card by its merchant/amount
+header aligns it with the existing j/k and arrow-key shortcuts. Use a thin accent
+edge and selection surface on the active item, distinct from keyboard focus.
+Merchant and amount lead; date/location, labelled amber reasons, and correction
+controls follow. Preserve shortcut semantics and keyboard order.
 
 ### Other surfaces
 
 | Surface | Treatment |
 | --- | --- |
-| Trips | Destination and date range lead. Use compact timeline marks and clear timezone metadata. Retain editing actions; no invented map or destination photography. |
-| Recurring | Align payee, amount, and next occurrence. Existing paid/pending/missed states use labelled status badges. Separate templates with spacing and rules. |
-| Runway | Group inputs, then emphasise the existing result and suggested transfer. Align balance, top-ups, projected spending, and buffer as label/value rows. Label estimates. |
-| Trip planner | Emphasise the existing range with currency and period. Keep category estimates and sources nearby. Do not replace uncertainty with one promised figure. |
-| Goals | Show saved amount, target, and progress together. Emergency savings remain distinct from expense budgets. |
+| Trips | Keep the home base as a distinct anchor, then show trips on a compact timeline. Add a clear Plan a trip action that switches to the existing destination budget planner in place. Keep recommendation ranges and source notes nearby; retain trip editing and avoid invented maps or destination photography. |
+| Recurring | Present templates as one schedule ledger, aligning payee, amount, and next occurrence. Existing paid/pending/missed states use labelled status badges; retain each occurrence action. |
+| Runway | Place grouped inputs beside the forecast on wide screens. Visualise projected balance against a clearly marked safety-buffer threshold, with compact source values nearby. Label estimates. |
+| Goals | Keep saved amount, target, and progress together; place contribution and target controls alongside. Emergency savings remain distinct from expense budgets. |
 | Imports | A practical input/drop area with an identifiable boundary. Align filenames, counts, and statuses. Distinguish failed imports from review-needed results. |
-| Settings/report export | Modest section headings, consistent label/value alignment, readable prose width. Export controls use the same forms; the generated PDF is outside this proposal. |
-| Quick-add/dialogs | Amount is prominent within the existing field order. Visible labels and regular spacing; preserve defaults, submit semantics, and keyboard flow. |
+| Settings/report export | Use compact hash-linked tabs to show one panel at a time while keeping panels mounted, preserving in-progress edits and direct links. Group profile fields into a small number of calm cards and size controls to their content. Category/rule disclosures use compact cards, stay collapsed by default, and reveal one editor at a time; multi-line entry creates several items with shared settings. Keep the report preview as a simple summary card. Hide the floating quick-add button on Settings and Runway where it can cover fields or the forecast; keep its keyboard shortcut. The generated PDF is outside this proposal. |
+| Quick-add/dialogs | Amount is prominent within the existing field order. Keep compact, color-led category tiles visible with a clear selected state; keep the choice keyboard-accessible. Preserve visible labels, defaults, submit semantics, and keyboard flow. |
 
 ## Controls, icons, and states
 
@@ -321,7 +327,9 @@ cards, sheets, badges, and amount blocks share the same vocabulary across pages.
 - **Buttons:** solid primary; bordered secondary; text/hover surface for quiet
   actions. Keep destructive colour local. No moving labels or card lift.
 - **Inputs/selects:** solid surface, input border, 8px radius, standard height.
-  Errors combine a danger boundary with text. Focus remains visible during error.
+  Select menus use an anchored, collision-aware popover with a clear checked
+  selection and keyboard focus state. Errors combine a danger boundary with text.
+  Focus remains visible during error.
 - **Focus:** 2px ring plus 2px surface-coloured separation, unclipped. Use the
   periwinkle sidebar ring on midnight blue. Focus remains distinct on selected controls.
 - **Icons:** retain Lucide, 1.75–2px stroke; 16px in rows, 20px in controls,
@@ -348,7 +356,7 @@ control, or date/time picker.
 | --- | --- |
 | Currency | ISO currency list |
 | Country/city | Searchable bundled location dataset |
-| Account/category | User's existing accounts/categories |
+| Account/category | User's existing accounts/categories; transaction Quick-add uses visible category tiles, other category fields remain selects |
 | Timezone | IANA timezone list |
 | Month, day, weekday, year, date, date-time | Constrained pickers/selects |
 | Recurrence, transaction kind, rule match type | Select or existing segmented control |
@@ -407,8 +415,8 @@ runtime is proposed. References do not require installing their libraries.
 ## Responsive behaviour and accessibility
 
 Retain existing sm 640px, md 768px, and lg 1024px breakpoints. Sidebar remains desktop
-at md; preserve available navigation and shortcuts. Below md, dashboard cards stack
-in reading order. Above it, preserve the grid unless content requires wrapping.
+at md; below md, the same routes remain available through a labelled navigation sheet.
+Dashboard, review cards, and form/result pairs stack in reading order on narrow screens.
 Never squeeze labels to maintain columns. Preserve forms' responsive groupings.
 
 Touch targets are at least 44px. Dense desktop controls may be 32px where appropriate;
@@ -431,9 +439,8 @@ needed to identify a control.
 
 ## Review and implementation boundary
 
-Blue hour is the selected palette. Serif/sans pairing, dark navigation in light
-mode, and working density remain the visual choices to review. The presentation-only
-system has been applied app-wide for review without changing behavior, data, or APIs.
+Blue hour is the selected palette. Page composition and access to existing controls
+have been redesigned without changing routes, financial behavior, data, or APIs.
 
 Validation on 20 December 2026: all nine routes checked in light and dark themes at
 1440px, 1024px, 390px, and 320px; no page-level horizontal overflow or browser

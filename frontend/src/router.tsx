@@ -16,7 +16,6 @@ import { ReviewPage } from "@/pages/review-page";
 import { RunwayPage } from "@/pages/runway-page";
 import { SettingsPage } from "@/pages/settings-page";
 import { TransactionsPage } from "@/pages/transactions-page";
-import { TripPlannerPage } from "@/pages/trip-planner-page";
 import { TripsPage } from "@/pages/trips-page";
 
 // Real page components replace placeholders as tasks land.
@@ -25,7 +24,7 @@ const REAL_PAGES: Record<string, () => ReactNode> = {
   "/transactions": () => <TransactionsPage />,
   "/review": () => <ReviewPage />,
   "/trips": () => <TripsPage />,
-  "/trip-planner": () => <TripPlannerPage />,
+  "/trip-planner": () => <TripsPage initialView="planner" />,
   "/recurring": () => <RecurringPage />,
   "/runway": () => <RunwayPage />,
   "/goals": () => <GoalsPage />,
@@ -75,8 +74,8 @@ const PAGES: PageDef[] = [
   },
   {
     path: "/trip-planner",
-    title: "Trip planner",
-    description: "Recommended budgets for upcoming trips, by category.",
+    title: "Plan a trip",
+    description: "Plan a trip from the Trips page.",
     plannedFor: "Task 14",
   },
   {

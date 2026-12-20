@@ -291,9 +291,10 @@ The **Runway page** answers "will my money last, and how much should I top up?"
 - If you might run short, it suggests a regular top-up from your home currency, sized to keep
   you above your buffer until the end of the trip at the current exchange rate.
 
-## Trip planner — budget a new destination
+## Trips — track travel and plan a budget
 
-The **Trip planner page** suggests a budget before you go somewhere new.
+The **Trips page** keeps your home base and dated trips together. Choose **Plan a
+trip** there to switch to the budget planner without leaving the page.
 - Pick a destination city from the dropdown and how many nights you'll stay.
 - The app estimates a per-category budget by blending two things: your own past trip
   spending, and a cost index for that destination. The more history you have, the more it
@@ -352,5 +353,5 @@ database to free up space.
 | See where money goes | Dashboard: category, country, base vs trips, trend |
 | Know if I'll overspend this month | Forecast "Heads up" banner |
 | Know how much to transfer from home by a chosen date | Runway page |
-| Budget a new destination before I go | Trip planner page |
+| Budget a new destination before I go | Trips → Plan a trip |
 | Keep a copy of my trip after clearing data | Journey report (Settings → Export / Report) |

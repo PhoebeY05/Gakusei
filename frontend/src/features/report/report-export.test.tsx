@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
 import { ReportExport } from "@/features/report/report-export";
+import { chooseOption } from "@/test/select";
 
 vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
@@ -98,9 +99,11 @@ describe("ReportExport", () => {
   });
 
   it("renders the three scope options", async () => {
+    const user = userEvent.setup();
     renderExport();
     const scope = screen.getByLabelText("Scope");
-    const options = within(scope).getAllByRole("option");
+    await user.click(scope);
+    const options = await screen.findAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
       "Whole trip",
       "Date range",
@@ -112,9 +115,9 @@ describe("ReportExport", () => {
     const user = userEvent.setup();
     renderExport();
     expect(screen.queryByLabelText("Trip")).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByLabelText("Scope"), "single_trip");
+    await chooseOption(user, screen.getByLabelText("Scope"), "Single trip");
     const trip = await screen.findByLabelText("Trip");
-    expect(within(trip).getByText("Paris weekend · Paris")).toBeInTheDocument();
+    expect(trip).toHaveTextContent("Paris weekend · Paris");
   });
 
   it("enables the download button once a preview loads", async () => {

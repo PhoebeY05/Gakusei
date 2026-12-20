@@ -1,6 +1,7 @@
+import { Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { Transaction } from "@/api/client";
+import type { Transaction, TransactionKind } from "@/api/client";
 import {
     useAccounts,
     useCategories,
@@ -16,14 +17,23 @@ import { countryName } from "@/lib/geo";
 import { toMinorUnits } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
+const KIND_OPTIONS: { value: TransactionKind | ""; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "expense", label: "Expense" },
+  { value: "income", label: "Income" },
+  { value: "transfer", label: "Transfer" },
+  { value: "refund", label: "Refund" },
+  { value: "savings", label: "Savings" },
+];
+
 export function TransactionsTable() {
-  const [kindFilter, setKindFilter] = useState<string>("");
+  const [kindFilter, setKindFilter] = useState<TransactionKind | "">("");
   const [accountFilter, setAccountFilter] = useState<string>("");
 
   const accounts = useAccounts();
   const categories = useCategories();
   const txs = useTransactions({
-    kind: (kindFilter || undefined) as never,
+    kind: kindFilter || undefined,
     account_id: accountFilter ? Number(accountFilter) : undefined,
     limit: 200,
   });
@@ -90,8 +100,8 @@ export function TransactionsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="w-44">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+        <div className="w-full sm:w-52">
           <Select
             aria-label="Filter by account"
             options={accountFilterOptions}
@@ -99,25 +109,36 @@ export function TransactionsTable() {
             onChange={(e) => setAccountFilter(e.target.value)}
           />
         </div>
-        <div className="w-40">
-          <Select
-            aria-label="Filter by type"
-            options={[
-              { value: "", label: "All types" },
-              { value: "expense", label: "Expense" },
-              { value: "income", label: "Income" },
-              { value: "transfer", label: "Transfer" },
-              { value: "refund", label: "Refund" },
-              { value: "savings", label: "Savings" },
-            ]}
-            value={kindFilter}
-            onChange={(e) => setKindFilter(e.target.value)}
-          />
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <div
+            role="group"
+            aria-label="Filter by transaction type"
+            className="flex min-w-0 flex-1 divide-x divide-border overflow-x-auto rounded-lg border border-border bg-card"
+          >
+            {KIND_OPTIONS.map((option) => {
+              const selected = kindFilter === option.value;
+              return (
+                <Button
+                  key={option.value || "all"}
+                  type="button"
+                  variant={selected ? "subtle" : "ghost"}
+                  size="sm"
+                  aria-pressed={selected}
+                  className={cn(
+                    "min-h-11 shrink-0 rounded-none px-3 text-sm first:rounded-l-md last:rounded-r-md",
+                  )}
+                  onClick={() => setKindFilter(option.value)}
+                >
+                  {option.label}
+                </Button>
+              );
+            })}
+          </div>
+          <span className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">
+            {txs.data?.total ?? 0}{" "}
+            {(txs.data?.total ?? 0) === 1 ? "transaction" : "transactions"}
+          </span>
         </div>
-        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
-          {txs.data?.total ?? 0}{" "}
-          {(txs.data?.total ?? 0) === 1 ? "transaction" : "transactions"}
-        </span>
       </div>
 
       {items.length === 0 ? (
@@ -198,7 +219,7 @@ export function TransactionsTable() {
                     ) : (
                       <Select
                         aria-label="Category"
-                        className="h-8 w-44"
+                        className="h-8 w-fit min-w-32 max-w-44"
                         options={[
                           { value: "", label: "Uncategorised" },
                           ...categoryOptions,
@@ -234,15 +255,19 @@ export function TransactionsTable() {
                     ) : (
                       <button
                         className="ml-auto block w-full rounded px-1 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                        aria-label={`Edit amount for ${tx.merchant ?? tx.raw_description ?? "transaction"}`}
                         onClick={() => {
                           setEditingAmount(tx.id);
                           setAmountDraft(
                             (tx.amount_minor / 100).toFixed(2),
                           );
                         }}
-                        title="Click to edit amount"
+                        title="Edit amount"
                       >
-                        <MoneyAmount tx={tx} />
+                        <span className="inline-flex items-center justify-end gap-1">
+                          <MoneyAmount tx={tx} />
+                          <Pencil className="size-3 text-muted-foreground" aria-hidden="true" />
+                        </span>
                       </button>
                     )}
                   </td>

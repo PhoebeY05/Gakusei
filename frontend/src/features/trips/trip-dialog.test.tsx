@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
 import { TripDialog } from "@/features/trips/trip-dialog";
+import { chooseOption } from "@/test/select";
 
 vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
@@ -31,16 +32,24 @@ describe("TripDialog", () => {
   it("defaults the timezone from the chosen country", async () => {
     const user = userEvent.setup();
     renderDialog();
-    await user.selectOptions(screen.getByLabelText("Country"), "PT");
-    expect(screen.getByLabelText("Timezone")).toHaveValue("Europe/Lisbon");
+    await chooseOption(
+      user,
+      screen.getByLabelText("Country"),
+      "Portugal (PT)",
+    );
+    expect(screen.getByLabelText("Timezone")).toHaveTextContent("Europe/Lisbon");
   });
 
   it("keeps a manually chosen timezone when the country changes", async () => {
     const user = userEvent.setup();
     renderDialog();
-    await user.selectOptions(screen.getByLabelText("Timezone"), "UTC");
-    await user.selectOptions(screen.getByLabelText("Country"), "ES");
-    expect(screen.getByLabelText("Timezone")).toHaveValue("UTC");
+    await chooseOption(user, screen.getByLabelText("Timezone"), "UTC");
+    await chooseOption(
+      user,
+      screen.getByLabelText("Country"),
+      "Spain (ES)",
+    );
+    expect(screen.getByLabelText("Timezone")).toHaveTextContent("UTC");
   });
 
   it("requires a name and start before submitting", async () => {
@@ -56,7 +65,11 @@ describe("TripDialog", () => {
     const user = userEvent.setup();
     renderDialog();
     await user.type(screen.getByLabelText("Name"), "Paris weekend");
-    await user.selectOptions(screen.getByLabelText("Country"), "FR");
+    await chooseOption(
+      user,
+      screen.getByLabelText("Country"),
+      "France (FR)",
+    );
     await user.type(
       screen.getByLabelText("Start"),
       "2027-02-14T10:00",

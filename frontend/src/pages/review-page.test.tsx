@@ -36,9 +36,9 @@ const CATEGORIES = [
   { id: 3, name: "Food & groceries", slug: "food", group: "spending", color_token: "cat-food", sort_order: 30, is_system: false, is_archived: false },
 ];
 
-function flaggedTx() {
+function flaggedTx(id = 7, merchant = "Mystery Cafe") {
   return {
-    id: 7,
+    id,
     account_id: 1,
     category_id: null,
     kind: "expense",
@@ -53,7 +53,7 @@ function flaggedTx() {
     source_timezone: null,
     time_precision: "date",
     posted_on: null,
-    merchant: "Mystery Cafe",
+    merchant,
     raw_description: null,
     note: null,
     country: "IE",
@@ -128,6 +128,26 @@ describe("ReviewPage", () => {
     await user.keyboard("x");
     await waitFor(() =>
       expect(mockedApi.dismissReview).toHaveBeenCalledWith(7),
+    );
+  });
+
+  it("selects a review card so shortcuts act on the clicked transaction", async () => {
+    mockedApi.listReview.mockResolvedValue({
+      items: [flaggedTx(), flaggedTx(8, "Corner Shop")],
+      total: 2,
+    } as never);
+    const user = userEvent.setup();
+    renderReview();
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Select Corner Shop for review",
+      }),
+    );
+    await user.keyboard("x");
+
+    await waitFor(() =>
+      expect(mockedApi.dismissReview).toHaveBeenCalledWith(8),
     );
   });
 });

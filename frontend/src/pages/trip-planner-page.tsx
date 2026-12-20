@@ -106,7 +106,7 @@ function Result({ r }: { r: TripRecommendOut }) {
   );
 }
 
-export function TripPlannerPage() {
+export function TripPlannerPanel() {
   const destinations = useRecommendDestinations();
   const recommend = useTripRecommendation();
 
@@ -134,6 +134,104 @@ export function TripPlannerPage() {
   }
 
   return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.2fr)]">
+      <section className="space-y-5">
+        <header className="border-b border-border pb-4">
+          <h2 className="text-lg font-semibold">Where are you going?</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Costs come from bundled price indices, blended with your own past
+            trips when you have them.
+          </p>
+        </header>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="tp-city">Destination</Label>
+            <Select
+              id="tp-city"
+              options={cityOptions}
+              placeholder={
+                destinations.isLoading ? "Loading…" : "Choose a city"
+              }
+              value={city}
+              disabled={destinations.isLoading || !!destinations.error}
+              onChange={(e) => setCity(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tp-nights">Trip length</Label>
+            <Select
+              id="tp-nights"
+              options={NIGHT_OPTIONS}
+              value={nights}
+              onChange={(e) => setNights(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2 lg:col-span-1">
+            <Label htmlFor="tp-month">Month (optional)</Label>
+            <Select
+              id="tp-month"
+              options={MONTH_OPTIONS}
+              placeholder="Any month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+            />
+          </div>
+        </div>
+        <Button
+          className="mt-4 w-full"
+          onClick={run}
+          disabled={!city || recommend.isPending}
+        >
+          {recommend.isPending ? "Working…" : "Recommend budget"}
+        </Button>
+      </section>
+
+      <div className="space-y-3">
+        {destinations.error && (
+          <Card>
+            <CardContent className="flex items-center gap-2 py-6 text-sm">
+              <TriangleAlert className={`size-5 ${WARNING_TEXT}`} />
+              <span className={WARNING_TEXT}>
+                Couldn't load destinations. Make sure the app is running and try
+                again.
+              </span>
+            </CardContent>
+          </Card>
+        )}
+
+        {recommend.error && (
+          <Card>
+            <CardContent className="flex items-center gap-2 py-6 text-sm">
+              <TriangleAlert className={`size-5 ${WARNING_TEXT}`} />
+              <span className={WARNING_TEXT}>
+                Couldn't build a recommendation. Please try again.
+              </span>
+            </CardContent>
+          </Card>
+        )}
+
+        {recommend.data ? (
+          <Result r={recommend.data} />
+        ) : (
+          !recommend.isPending &&
+          !recommend.error && (
+              <Card>
+                <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
+                  <Compass className="size-8 text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">
+                    Choose a destination and length, then recommend a budget.
+                  </p>
+                </CardContent>
+              </Card>
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function TripPlannerPage() {
+  return (
     <div className="page-container page-container--reading space-y-6">
       <div>
         <h1 className="page-title">Trip planner</h1>
@@ -142,98 +240,7 @@ export function TripPlannerPage() {
           by category.
         </p>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">Where are you going?</CardTitle>
-          <CardDescription>
-            Costs come from bundled price indices, blended with your own past
-            trips when you have them.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="tp-city">Destination</Label>
-              <Select
-                id="tp-city"
-                options={cityOptions}
-                placeholder={
-                  destinations.isLoading ? "Loading…" : "Choose a city"
-                }
-                value={city}
-                disabled={destinations.isLoading || !!destinations.error}
-                onChange={(e) => setCity(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="tp-nights">Trip length</Label>
-              <Select
-                id="tp-nights"
-                options={NIGHT_OPTIONS}
-                value={nights}
-                onChange={(e) => setNights(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="tp-month">Month (optional)</Label>
-              <Select
-                id="tp-month"
-                options={MONTH_OPTIONS}
-                placeholder="Any month"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-              />
-            </div>
-          </div>
-          <Button
-            className="mt-4"
-            onClick={run}
-            disabled={!city || recommend.isPending}
-          >
-            {recommend.isPending ? "Working…" : "Recommend budget"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {destinations.error && (
-        <Card>
-          <CardContent className="flex items-center gap-2 py-6 text-sm">
-            <TriangleAlert className={`size-5 ${WARNING_TEXT}`} />
-            <span className={WARNING_TEXT}>
-              Couldn't load destinations. Make sure the app is running and try
-              again.
-            </span>
-          </CardContent>
-        </Card>
-      )}
-
-      {recommend.error && (
-        <Card>
-          <CardContent className="flex items-center gap-2 py-6 text-sm">
-            <TriangleAlert className={`size-5 ${WARNING_TEXT}`} />
-            <span className={WARNING_TEXT}>
-              Couldn't build a recommendation. Please try again.
-            </span>
-          </CardContent>
-        </Card>
-      )}
-
-      {recommend.data ? (
-        <Result r={recommend.data} />
-      ) : (
-        !recommend.isPending &&
-        !recommend.error && (
-          <Card>
-            <CardContent className="flex flex-col items-center gap-2 py-10 text-center">
-              <Compass className="size-8 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
-                Choose a destination and length, then recommend a budget.
-              </p>
-            </CardContent>
-          </Card>
-        )
-      )}
+      <TripPlannerPanel />
     </div>
   );
 }

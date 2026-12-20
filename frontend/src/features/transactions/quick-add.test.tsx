@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { api } from "@/api/client";
 import { QuickAdd } from "@/features/transactions/quick-add";
+import { chooseOption } from "@/test/select";
 
 vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
@@ -77,11 +78,15 @@ describe("QuickAdd", () => {
 
     // Wait for the account dropdown to populate with the default.
     await waitFor(() =>
-      expect(screen.getByLabelText("Account")).toHaveValue("1"),
+      expect(screen.getByLabelText("Account")).toHaveTextContent("Cash (EUR)"),
     );
 
     await user.type(screen.getByLabelText("Amount"), "4.50");
-    await user.selectOptions(screen.getByLabelText("Category"), "3");
+    const categoryTile = await screen.findByRole("button", {
+      name: "Select Food & groceries",
+    });
+    await user.click(categoryTile);
+    expect(categoryTile).toHaveAttribute("aria-pressed", "true");
     await user.click(
       screen.getByRole("button", { name: /add transaction/i }),
     );
@@ -100,11 +105,23 @@ describe("QuickAdd", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("supports keyboard selection from the visible category grid", async () => {
+    const user = userEvent.setup();
+    renderQuickAdd();
+
+    const categoryTile = await screen.findByRole("button", {
+      name: "Select Food & groceries",
+    });
+    categoryTile.focus();
+    await user.keyboard("{Enter}");
+    expect(categoryTile).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("rejects an empty amount with an inline error", async () => {
     const user = userEvent.setup();
     renderQuickAdd();
     await waitFor(() =>
-      expect(screen.getByLabelText("Account")).toHaveValue("1"),
+      expect(screen.getByLabelText("Account")).toHaveTextContent("Cash (EUR)"),
     );
     await user.click(
       screen.getByRole("button", { name: /add transaction/i }),
@@ -117,9 +134,13 @@ describe("QuickAdd", () => {
     const user = userEvent.setup();
     renderQuickAdd();
     await waitFor(() =>
-      expect(screen.getByLabelText("Account")).toHaveValue("1"),
+      expect(screen.getByLabelText("Account")).toHaveTextContent("Cash (EUR)"),
     );
-    await user.selectOptions(screen.getByLabelText("Account"), "2");
-    expect(screen.getByLabelText("Currency")).toHaveValue("SGD");
+    await chooseOption(
+      user,
+      screen.getByLabelText("Account"),
+      "Cash (SGD)",
+    );
+    expect(screen.getByLabelText("Currency")).toHaveTextContent("SGD");
   });
 });

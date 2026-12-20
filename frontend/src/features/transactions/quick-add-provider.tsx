@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -9,18 +8,22 @@ import {
   type ReactNode,
 } from "react";
 
-import { Button } from "@/components/ui/button";
 import { QuickAdd } from "@/features/transactions/quick-add";
 
-type QuickAddContextValue = { open: () => void };
+type QuickAddContextValue = {
+  open: () => void;
+  floatingActionHidden: boolean;
+  setFloatingActionHidden: (hidden: boolean) => void;
+};
 const QuickAddContext = createContext<QuickAddContextValue | null>(null);
 
 /**
- * Makes quick-add reachable from anywhere: a floating action button and the
- * ⌘K / Ctrl-K shortcut. Keeps the sheet mounted at the app root.
+ * Makes quick-add reachable from the app shell and the ⌘K / Ctrl-K shortcut.
+ * Keeps the sheet mounted at the app root.
  */
 export function QuickAddProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [floatingActionHidden, setFloatingActionHidden] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -33,20 +36,19 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const value = useMemo(() => ({ open: () => setOpen(true) }), []);
+  const value = useMemo(
+    () => ({
+      open: () => setOpen(true),
+      floatingActionHidden,
+      setFloatingActionHidden,
+    }),
+    [floatingActionHidden],
+  );
   const close = useCallback(() => setOpen(false), []);
 
   return (
     <QuickAddContext value={value}>
       {children}
-      <Button
-        onClick={() => setOpen(true)}
-        size="icon"
-        className="fixed bottom-6 right-6 z-40 size-12 rounded-full shadow-popover"
-        aria-label="Add a transaction (Cmd+K)"
-      >
-        <Plus className="size-5" />
-      </Button>
       <QuickAdd open={open} onClose={close} />
     </QuickAddContext>
   );

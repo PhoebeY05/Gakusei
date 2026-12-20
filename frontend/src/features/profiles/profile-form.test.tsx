@@ -15,6 +15,7 @@ vi.mock("@/api/hooks", () => ({
 }));
 
 import { ProfileForm } from "@/features/profiles/profile-form";
+import { chooseOption } from "@/test/select";
 
 const ACTIVE_PROFILE = {
   id: 1,
@@ -43,7 +44,11 @@ describe("ProfileForm", () => {
     const user = userEvent.setup();
     render(<ProfileForm />);
 
-    await user.selectOptions(screen.getByLabelText("Home country"), "PT");
+    await chooseOption(
+      user,
+      screen.getByLabelText("Home country"),
+      "Portugal (PT)",
+    );
     await user.click(screen.getByRole("button", { name: "Save profile settings" }));
 
     await waitFor(() => expect(mocks.updateProfile).toHaveBeenCalledTimes(1));
@@ -61,7 +66,11 @@ describe("ProfileForm", () => {
     fireEvent.change(screen.getAllByLabelText("Profile name")[1], {
       target: { value: "Lisbon 2028" },
     });
-    await user.selectOptions(screen.getAllByLabelText("Home country")[1], "PT");
+    await chooseOption(
+      user,
+      screen.getAllByLabelText("Home country")[1],
+      "Portugal (PT)",
+    );
     await user.click(screen.getByRole("button", { name: "Add profile" }));
 
     await waitFor(() => expect(mocks.createProfile).toHaveBeenCalledTimes(1));

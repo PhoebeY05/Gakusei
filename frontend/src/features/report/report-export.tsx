@@ -4,13 +4,6 @@ import { useMemo, useState } from "react";
 import type { ReportRequest, ReportScope } from "@/api/client";
 import { useDownloadReport, useLocations, useReportPreview } from "@/api/hooks";
 import { Button } from "@/components/ui/button";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
@@ -86,77 +79,104 @@ export function ReportExport() {
   const canDownload = ready && !!data && !preview.isFetching;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FileText className="size-4 text-primary" />
+    <section aria-labelledby="report-export-heading" className="space-y-5">
+      <header className="border-b border-border pb-4">
+        <h2 id="report-export-heading" className="text-lg font-semibold">
           Export / Report
-        </CardTitle>
-        <CardDescription>
+        </h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
           Build a keepsake PDF of your journey plus CSV and JSON backups of
           every transaction in scope. Reading-only — nothing is changed or
           deleted.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        <div className="space-y-1.5">
-          <Label htmlFor="report-scope">Scope</Label>
-          <Select
-            id="report-scope"
-            aria-label="Scope"
-            options={SCOPE_OPTIONS}
-            value={scope}
-            onChange={(e) => setScope(e.target.value as ReportScope)}
-          />
+        </p>
+      </header>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+        <div className="space-y-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="report-scope">Scope</Label>
+            <Select
+              id="report-scope"
+              aria-label="Scope"
+              options={SCOPE_OPTIONS}
+              value={scope}
+              onChange={(e) => setScope(e.target.value as ReportScope)}
+            />
+          </div>
+
+          {scope === "single_trip" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="report-trip">Trip</Label>
+              {trips.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No trips yet — add one on the Trips page to report on it.
+                </p>
+              ) : (
+                <Select
+                  id="report-trip"
+                  aria-label="Trip"
+                  placeholder="Choose a trip"
+                  options={trips.map((t) => ({
+                    value: String(t.id),
+                    label: t.city ? `${t.name} · ${t.city}` : t.name,
+                  }))}
+                  value={tripId != null ? String(tripId) : String(trips[0].id)}
+                  onChange={(e) => setTripId(Number(e.target.value))}
+                />
+              )}
+            </div>
+          )}
+
+          {scope === "range" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="report-start">From</Label>
+                <Input
+                  id="report-start"
+                  type="date"
+                  value={start}
+                  onChange={(e) => setStart(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="report-end">To</Label>
+                <Input
+                  id="report-end"
+                  type="date"
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <Button
+              onClick={() => onDownload("zip")}
+              disabled={!canDownload || download.isPending}
+            >
+              <Download className="size-4" />
+              {download.isPending ? "Preparing…" : "Download report (.zip)"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => onDownload("pdf")}
+              disabled={!canDownload || download.isPending}
+            >
+              <FileText className="size-4" />
+              PDF only
+            </Button>
+          </div>
+
+          {download.isError && (
+            <p className={`text-sm ${DANGER_TEXT}`} role="alert">
+              {download.error instanceof Error
+                ? download.error.message
+                : "The download failed. Try again."}
+            </p>
+          )}
         </div>
 
-        {scope === "single_trip" && (
-          <div className="space-y-1.5">
-            <Label htmlFor="report-trip">Trip</Label>
-            {trips.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                No trips yet — add one on the Trips page to report on it.
-              </p>
-            ) : (
-              <Select
-                id="report-trip"
-                aria-label="Trip"
-                placeholder="Choose a trip"
-                options={trips.map((t) => ({
-                  value: String(t.id),
-                  label: t.city ? `${t.name} · ${t.city}` : t.name,
-                }))}
-                value={tripId != null ? String(tripId) : String(trips[0].id)}
-                onChange={(e) => setTripId(Number(e.target.value))}
-              />
-            )}
-          </div>
-        )}
-
-        {scope === "range" && (
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="report-start">From</Label>
-              <Input
-                id="report-start"
-                type="date"
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="report-end">To</Label>
-              <Input
-                id="report-end"
-                type="date"
-                value={end}
-                onChange={(e) => setEnd(e.target.value)}
-              />
-            </div>
-          </div>
-        )}
-
-        <div className="rounded-md bg-muted/40 p-4">
+        <div className="rounded-lg border border-border bg-card p-4 sm:p-5">
           {!ready ? (
             <p className="text-sm text-muted-foreground">
               {scope === "range"
@@ -170,10 +190,12 @@ export function ReportExport() {
             </div>
           ) : preview.isError ? (
             <p className={`text-sm ${DANGER_TEXT}`} role="alert">
-              Could not load the report preview. Try again.
+              {preview.error instanceof Error
+                ? preview.error.message
+                : "Could not load the report preview. Try again."}
             </p>
           ) : data ? (
-            <dl className="space-y-2 text-sm">
+            <dl className="space-y-3 text-sm">
               <div className="flex items-start justify-between gap-4">
                 <dt className="text-muted-foreground">Dates</dt>
                 <dd className="text-right font-medium tabular-nums">
@@ -199,7 +221,9 @@ export function ReportExport() {
                 </dd>
               </div>
               {data.coverage.unreviewed_count > 0 && (
-                <div className={`flex items-start justify-between gap-4 ${WARNING_TEXT}`}>
+                <div
+                  className={`flex items-start justify-between gap-4 ${WARNING_TEXT}`}
+                >
                   <dt>Awaiting review</dt>
                   <dd className="text-right font-medium tabular-nums">
                     {data.coverage.unreviewed_count}
@@ -214,39 +238,13 @@ export function ReportExport() {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            onClick={() => onDownload("zip")}
-            disabled={!canDownload || download.isPending}
-          >
-            <Download className="size-4" />
-            {download.isPending ? "Preparing…" : "Download report (.zip)"}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => onDownload("pdf")}
-            disabled={!canDownload || download.isPending}
-          >
-            <FileText className="size-4" />
-            PDF only
-          </Button>
-        </div>
-
-        {download.isError && (
-          <p className={`text-sm ${DANGER_TEXT}`} role="alert">
-            {download.error instanceof Error
-              ? download.error.message
-              : "The download failed. Try again."}
-          </p>
-        )}
-
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground lg:col-span-2">
           The report is a snapshot — generating it never deletes or prunes your
           data. Once you have the backup saved, you can safely prune old
           statements yourself.
           {data && ` Home base: ${countryName(data.profile.home_country)}.`}
         </p>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

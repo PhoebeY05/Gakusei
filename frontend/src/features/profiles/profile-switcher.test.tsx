@@ -1,5 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { chooseOption } from "@/test/select";
 
 const mocks = vi.hoisted(() => ({
   activate: vi.fn(),
@@ -31,11 +34,14 @@ describe("ProfileSwitcher", () => {
     });
   });
 
-  it("activates the selected profile", () => {
+  it("activates the selected profile", async () => {
+    const user = userEvent.setup();
     render(<ProfileSwitcher />);
-    fireEvent.change(screen.getByLabelText("Active trip profile"), {
-      target: { value: "2" },
-    });
+    await chooseOption(
+      user,
+      screen.getByLabelText("Active trip profile"),
+      "Lisbon 2028",
+    );
     expect(mocks.activate).toHaveBeenCalledWith(2);
   });
 });

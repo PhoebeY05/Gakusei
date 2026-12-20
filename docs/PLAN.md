@@ -181,8 +181,9 @@ is a readable narrative + summary meant to be kept and read on its own, needing 
 
 **Task 16: Design revamp (after all features ship, before final hardening)**
 Goal: give the app a distinctive, considered visual identity so it no longer reads as
-a generic shadcn/Tailwind default. Scope is purely presentational — no behaviour, data,
-or API changes, and every existing test must still pass. Work goes through the Impeccable
+a generic shadcn/Tailwind default. Scope is presentational — no new product workflows,
+financial behavior, data, or API changes; reorganising access to existing actions is
+allowed, and every existing test must still pass. Work goes through the Impeccable
 skill (`audit` -> redesign -> `polish`) and the dropdown-first and motion rules in
 `DESIGN.md` still hold; this task updates those rules rather than breaking them.
 
@@ -544,10 +545,9 @@ file + line dedupe, the review queue, and processed/failed handling. Decisions:
   backend `163 passed, 5 skipped`; frontend `33 passed`; `npx tsc --noEmit` and production
   build pass (existing Recharts chunk-size warning). Verified live on Transactions, Runway,
   and Settings; Impeccable detector returned `[]` for all three routes.
-- Task 16 complete: presentation-only Field Ledger redesign with the user-selected
-  Blue hour palette, shared OKLCH tokens, locally bundled Source Sans 3/Source Serif 4,
-  consistent page/control styling, and reduced-motion-aware reveals. All nine routes
-  were verified in light and dark at 1440, 1024, 390, and 320px with no page overflow
-  or console errors; Impeccable detector returned `[]` for every route at those
-  viewports. Frontend tests: `33 passed`; production build passes (existing Recharts
-  chunk-size warning). Task 17 (hardening, polish, and end-to-end verification) is next.
+- Task 16 initial palette/shared-style pass was reopened after the user noted that
+  page compositions and interaction presentation still felt unchanged. The follow-up
+  redesign is in progress: dashboard hierarchy, mobile navigation, transaction filters,
+  review-card selection, trip timeline, recurring schedule, planner/runway layouts,
+  goals, and settings navigation are being reworked without changing financial logic,
+  routes, data, or APIs.
