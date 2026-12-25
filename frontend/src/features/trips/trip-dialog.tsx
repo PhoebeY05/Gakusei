@@ -115,7 +115,7 @@ export function TripDialog({ open, onClose, editing }: Props) {
       open={open}
       onClose={onClose}
       title={isEdit ? "Edit trip" : "Add a trip"}
-      description="Trips override your Dublin base for their dates."
+      description="Trips replace Dublin as your location for their dates."
     >
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-1.5">

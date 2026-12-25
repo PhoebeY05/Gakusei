@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import UTC
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.categorize.service import categorize_transaction
@@ -178,6 +178,7 @@ def list_transactions(
     category_id: int | None = None,
     kind: str | None = None,
     needs_review: bool | None = None,
+    search: str | None = None,
     limit: int = 100,
     offset: int = 0,
 ) -> tuple[list[Transaction], int]:
@@ -185,6 +186,13 @@ def list_transactions(
     count_stmt = select(func.count()).select_from(Transaction)
 
     conditions = [Transaction.profile_id == active_profile_id(session)]
+    if search and search.strip():
+        term = search.strip()
+        conditions.append(or_(
+            Transaction.merchant.icontains(term, autoescape=True),
+            Transaction.raw_description.icontains(term, autoescape=True),
+            Transaction.note.icontains(term, autoescape=True),
+        ))
     if account_id is not None:
         conditions.append(Transaction.account_id == account_id)
     if category_id is not None:

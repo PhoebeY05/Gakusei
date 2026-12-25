@@ -79,7 +79,7 @@ describe("RunwayPage target date", () => {
       expect(within(breakdown).getByText(/100.00 above your buffer/)).toBeInTheDocument();
       expect(screen.getByLabelText("Current balance (S$)")).toBeInTheDocument();
       expect(mocks.mutate).toHaveBeenCalledWith(expect.objectContaining({
-        current_balance_sgd_minor: 200000, planned_topups_sgd_minor: 0, buffer_sgd_minor: 20000,
+        current_balance_sgd_minor: 2000000, planned_topups_sgd_minor: 0, buffer_sgd_minor: 20000,
       }));
     });
 
@@ -208,7 +208,7 @@ describe("RunwayPage target date", () => {
     fireEvent.change(screen.getByLabelText("Current balance (S$)"), { target: { value: "8000" } });
     mocks.useActiveProfile.mockReturnValue({ data: { id: 2 } });
     view.rerender(<RunwayPage />);
-    expect(screen.getByLabelText("Current balance (S$)")).toHaveValue("2000");
+    expect(screen.getByLabelText("Current balance (S$)")).toHaveValue("20000");
     fireEvent.change(screen.getByLabelText("Current balance (S$)"), { target: { value: "4000" } });
     mocks.useActiveProfile.mockReturnValue({ data: { id: 1 } });
     view.rerender(<RunwayPage />);
@@ -218,7 +218,7 @@ describe("RunwayPage target date", () => {
   it("recovers safely from invalid stored data", () => {
     localStorage.setItem("budget-runway-sgd-v1:1", "{broken");
     render(<RunwayPage />);
-    expect(screen.getByLabelText("Current balance (S$)")).toHaveValue("2000");
+    expect(screen.getByLabelText("Current balance (S$)")).toHaveValue("20000");
   });
 
   it("defaults to the latest non-base trip end and uses a selected date", () => {

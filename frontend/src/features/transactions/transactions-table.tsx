@@ -1,5 +1,5 @@
 import { EditTransaction } from "./edit-transaction";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { Transaction, TransactionKind } from "@/api/client";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/api/hooks";
 import { MoneyAmount } from "@/components/money-amount";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { countryName } from "@/lib/geo";
 import { cn } from "@/lib/utils";
@@ -27,12 +28,20 @@ export function TransactionsTable() {
   const [kindFilter, setKindFilter] = useState<TransactionKind | "">("");
   const [accountFilter, setAccountFilter] = useState<string>("");
 
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const accounts = useAccounts();
   const categories = useCategories();
   const txs = useTransactions({
     kind: kindFilter || undefined,
     account_id: accountFilter ? Number(accountFilter) : undefined,
     limit: 200,
+    search: debouncedSearch || undefined,
   });
   const del = useDeleteTransaction();
 
@@ -55,32 +64,22 @@ export function TransactionsTable() {
     [accounts.data],
   );
 
-  if (txs.isLoading) {
-    return (
-      <div className="space-y-2" aria-busy="true">
-        {[...Array(6)].map((_, i) => (
-          <div key={i} className="h-12 rounded-md bg-muted" />
-        ))}
-      </div>
-    );
-  }
-
-  if (txs.isError) {
-    return (
-      <div className="rounded-md border border-danger/40 bg-danger-surface p-4 text-sm text-danger-foreground">
-        Could not load transactions.{" "}
-        <button className="underline" onClick={() => txs.refetch()}>
-          Retry
-        </button>
-      </div>
-    );
-  }
-
   const items = txs.data?.items ?? [];
 
   return (
     <div className="space-y-4">
       {editing && <EditTransaction key={editing.id} tx={editing} onClose={() => setEditing(null)} />}
+      <div className="flex items-center gap-2">
+        <Input
+          type="search"
+          aria-label="Search transactions"
+          placeholder="Search merchants, descriptions or notes"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          className="max-w-lg"
+        />
+        {search && <Button variant="ghost" onClick={() => { setSearch(""); setDebouncedSearch(""); }}>Clear search</Button>}
+      </div>
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <div className="w-full sm:w-52">
           <Select
@@ -122,12 +121,21 @@ export function TransactionsTable() {
         </div>
       </div>
 
-      {items.length === 0 ? (
+      {txs.isLoading ? (
+        <div className="space-y-2" aria-busy="true" aria-label="Loading transactions">
+          {[...Array(6)].map((_, i) => <div key={i} className="h-12 rounded-md bg-muted" />)}
+        </div>
+      ) : txs.isError ? (
+        <div role="alert" className="rounded-md border border-danger/40 bg-danger-surface p-4 text-sm text-danger-foreground">
+          Could not load transactions. <button className="underline" onClick={() => txs.refetch()}>Retry</button>
+        </div>
+      ) : items.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border p-10 text-center">
-          <p className="text-sm font-medium">No transactions yet</p>
+          <p className="text-sm font-medium">{debouncedSearch || kindFilter || accountFilter ? "No matching transactions" : "No transactions yet"}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Add your first one with the + button or press{" "}
-            <kbd className="rounded border border-border px-1">⌘K</kbd>.
+            {debouncedSearch || kindFilter || accountFilter
+              ? "Try another search or adjust your filters."
+              : <>Add your first one with the + button or press <kbd className="rounded border border-border px-1">⌘K</kbd>.</>}
           </p>
         </div>
       ) : (

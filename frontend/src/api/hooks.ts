@@ -111,6 +111,7 @@ type TxFilters = {
   category_id?: number;
   kind?: TransactionKind;
   needs_review?: boolean;
+  search?: string;
   limit?: number;
   offset?: number;
 };

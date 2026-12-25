@@ -148,3 +148,40 @@ def test_delete_transaction(client: TestClient, db_session: Session) -> None:
     ).json()
     assert client.delete(f"/transactions/{created['id']}").status_code == 204
     assert client.get(f"/transactions/{created['id']}").status_code == 404
+
+
+def test_search_matches_text_before_pagination_and_combines_filters(client, db_session):
+    from app.models.transaction import Transaction
+    from app.profiles.service import create_profile
+
+    ids = []
+    for fields in [
+        {"merchant": "Coffee cart"},
+        {"raw_description": "COFFEE purchase"},
+        {"note": "coffee with friends", "kind": "refund"},
+        {"merchant": "100%_off"},
+        {"merchant": "Unrelated"},
+    ]:
+        response = client.post("/transactions", json={
+            "account_id": _cash_eur_id(db_session), "kind": "expense",
+            "amount_minor": 100, "currency": "EUR", "occurred_on": "2027-01-15",
+            **fields,
+        })
+        assert response.status_code == 201, response.text
+        ids.append(response.json()["id"])
+    # Imported descriptions are not writable through the manual-create API.
+    db_session.get(Transaction, ids[1]).raw_description = "COFFEE purchase"
+    db_session.commit()
+    result = client.get("/transactions", params={"search": "  cOfFeE  ", "limit": 1}).json()
+    assert result["total"] == 3
+    assert len(result["items"]) == 1
+    assert client.get("/transactions", params={
+        "search": "coffee", "kind": "expense", "account_id": _cash_eur_id(db_session),
+    }).json()["total"] == 2
+    assert client.get("/transactions", params={"search": "%_"}).json()["total"] == 1
+    assert client.get("/transactions", params={"search": "   "}).json()["total"] == 5
+    assert client.get("/transactions", params={"search": "missing"}).json()["total"] == 0
+    other = create_profile(db_session, {"name": "Other"})
+    db_session.get(Transaction, ids[0]).profile_id = other.id
+    db_session.commit()
+    assert client.get("/transactions", params={"search": "coffee"}).json()["total"] == 2

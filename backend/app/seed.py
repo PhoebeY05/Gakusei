@@ -124,7 +124,7 @@ def seed_base_location(session: Session) -> None:
     session.add(
         LocationPeriod(
             profile_id=profile_id,
-            name="Dublin base",
+            name="Dublin",
             country=home_country,
             city="Dublin",
             timezone=home_timezone,

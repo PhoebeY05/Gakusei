@@ -47,11 +47,7 @@ function PeriodRow({
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className="font-medium">{period.name}</span>
-          {period.is_base && (
-            <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-              base
-            </span>
-          )}
+
         </div>
         <div className="text-sm text-muted-foreground">
           {countryName(period.country)}
@@ -126,7 +122,7 @@ export function TripsPage({ initialView = "trips" }: TripsPageProps) {
           <p className="page-description mt-1">
             {isPlanning
               ? "Pick a destination and length to get a recommended budget, broken down by category."
-              : "Weekend and short trips that override your Dublin base. Expenses on these dates are tagged with the trip's country."}
+              : "Weekend and short trips away from Dublin. Expenses on these dates are tagged with the trip's country."}
           </p>
         </div>
         {isPlanning ? (
@@ -176,7 +172,7 @@ export function TripsPage({ initialView = "trips" }: TripsPageProps) {
             {base && (
               <section aria-labelledby="home-base-heading">
                 <h2 id="home-base-heading" className="mb-3 text-sm font-semibold">
-                  Home base
+                  Home
                 </h2>
                 <Card>
                   <CardContent className="p-4">

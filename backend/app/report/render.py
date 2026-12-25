@@ -282,7 +282,7 @@ def build_pdf(data: ReportData) -> bytes:
     story.append(Paragraph("Journey report", h1))
     story.append(
         Paragraph(
-            f"Home base: {data.home_country} &nbsp;&bull;&nbsp; "
+            f"Home: {data.home_country} &nbsp;&bull;&nbsp; "
             f"Window: {data.start.isoformat()} to "
             f"{(data.end).isoformat()} (exclusive)",
             body,

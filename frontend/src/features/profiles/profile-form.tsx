@@ -192,7 +192,7 @@ function ProfileFields({
           </div>
         </section>
         <section className="min-w-0 rounded-lg border border-border bg-card p-4 sm:p-5">
-          <h2 className="text-sm font-semibold">Home base & currencies</h2>
+          <h2 className="text-sm font-semibold">Home & currencies</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {countryField}
             {timezoneField}

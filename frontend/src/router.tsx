@@ -73,7 +73,7 @@ const PAGES: PageDef[] = [
   {
     path: "/trips",
     title: "Trips",
-    description: "Weekend and short trips that override your Dublin base.",
+    description: "Weekend and short trips away from Dublin.",
     plannedFor: "Task 4",
   },
   {

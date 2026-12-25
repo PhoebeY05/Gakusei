@@ -79,7 +79,7 @@ class CategorySpend:
 
 
 def spending_by_category(
-    session: Session, start: date, end: date
+    session: Session, start: date, end: date, *, include_budgets: bool = True
 ) -> list[CategorySpend]:
     """Spending per category within [start, end), with the month's budget."""
     rows = session.execute(
@@ -103,6 +103,9 @@ def spending_by_category(
             )
         ).all()
     }
+
+    if not include_budgets:
+        budgets = {}
 
     out: list[CategorySpend] = []
     for category_id, eur, sgd in rows:
@@ -174,14 +177,16 @@ def base_vs_trips(session: Session, start: date, end: date) -> dict:
     return {"base_eur_minor": base, "trips_eur_minor": trips, "home_country": home}
 
 
-def weekly_trend(session: Session, weeks: int = 12) -> list[dict]:
+def weekly_trend(
+    session: Session, weeks: int = 12, *, start: date | None = None, end: date | None = None
+) -> list[dict]:
     """Total spending per ISO week for the last ``weeks`` weeks."""
     today = date.today()
-    start = today - timedelta(weeks=weeks)
+    start = start if start is not None else today - timedelta(weeks=weeks)
     rows = session.execute(
         select(Transaction.occurred_on, Transaction.amount_eur_minor, Transaction.kind)
         .where(_spending_filter(session))
-        .where(Transaction.occurred_on >= start)
+        .where(Transaction.occurred_on >= start, Transaction.occurred_on < (end or date.max))
     ).all()
     buckets: dict[str, int] = {}
     for occurred_on, eur, kind in rows:
@@ -240,4 +245,43 @@ def month_total(session: Session, start: date, end: date) -> dict:
     return {
         "spent_eur_minor": int(row[0] or 0),
         "spent_sgd_minor": int(row[1] or 0),
+    }
+
+
+def preparation_insights(session: Session, start: date, end: date) -> dict:
+    """Period-wide preparation insights using the dashboard's spending rules."""
+    rows = session.scalars(
+        select(Transaction).where(
+            _spending_filter(session),
+            Transaction.occurred_on >= start,
+            Transaction.occurred_on < end,
+        ).order_by(Transaction.occurred_on, Transaction.id)
+    ).all()
+    months: dict[str, int] = {}
+    expenses = []
+    refunds = 0
+    for tx in rows:
+        amount = tx.amount_eur_minor or 0
+        month = tx.occurred_on.strftime("%Y-%m")
+        if tx.kind == TransactionKind.refund:
+            refunds += amount
+            amount = -amount
+        else:
+            expenses.append(tx)
+        months[month] = months.get(month, 0) + amount
+    largest = sorted(expenses, key=lambda tx: (-(tx.amount_eur_minor or 0), tx.id))[:5]
+    return {
+        "first_activity": rows[0].occurred_on if rows else None,
+        "last_activity": rows[-1].occurred_on if rows else None,
+        "expense_count": len(expenses),
+        "refunds_eur_minor": refunds,
+        "monthly_spending": [
+            {"month": month, "spent_eur_minor": amount} for month, amount in months.items()
+        ],
+        "largest_expenses": [
+            {"id": tx.id, "occurred_on": tx.occurred_on,
+             "merchant": tx.merchant or tx.raw_description or "Unnamed expense",
+             "amount_eur_minor": tx.amount_eur_minor}
+            for tx in largest
+        ],
     }

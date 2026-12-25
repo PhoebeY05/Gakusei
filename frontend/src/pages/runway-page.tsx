@@ -172,7 +172,7 @@ type SavedRunwayInputs = {
 };
 
 function readInputs(key: string): SavedRunwayInputs {
-  const defaults = { balance: "2000", topups: "0", buffer: "200", selectedEndDate: null };
+  const defaults = { balance: "20000", topups: "0", buffer: "200", selectedEndDate: null };
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "null");
     if (!saved || typeof saved !== "object") return defaults;

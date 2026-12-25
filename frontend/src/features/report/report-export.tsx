@@ -237,7 +237,7 @@ export function ReportExport() {
           The report is a snapshot — generating it never deletes or prunes your
           data. Once you have the backup saved, you can safely prune old
           statements yourself.
-          {data && ` Home base: ${countryName(data.profile.home_country)}.`}
+          {data && ` Home: ${countryName(data.profile.home_country)}.`}
         </p>
       </div>
     </section>

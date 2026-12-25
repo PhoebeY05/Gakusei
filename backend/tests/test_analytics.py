@@ -173,3 +173,91 @@ def test_dashboard_endpoint(client, db_session) -> None:
     assert body["total"]["spent_eur_minor"] == 4500
     assert any(c["category_name"] == "Food & groceries" for c in body["by_category"])
     assert "emergency" in body
+
+
+def test_preparation_dashboard_consolidates_months_and_excludes_trip_dates(client, db_session):
+    from app.profiles.service import get_active_profile
+
+    profile = get_active_profile(db_session)
+    profile.start_date = date(2027, 2, 10)
+    profile.end_date = date(2027, 3, 5)
+    food = _cat(db_session, "food")
+    for on, amount in [(date(2026, 12, 1), 100), (date(2027, 1, 15), 200),
+                       (date(2027, 2, 9), 300), (date(2027, 2, 10), 400)]:
+        _tx(db_session, kind=TransactionKind.expense, eur=amount, on=on, category=food)
+    _tx(db_session, kind=TransactionKind.refund, eur=50, on=date(2027, 1, 20))
+    _tx(db_session, kind=TransactionKind.expense, eur=999, on=date(2027, 1, 20),
+        excluded=True)
+    budget_svc.set_budget(db_session, food.id, date(2027, 2, 1), 10000)
+
+    response = client.get("/dashboard?pre_trip=true")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["preparation"]["expense_count"] == 3
+    assert data["preparation"]["refunds_eur_minor"] == 50
+    assert data["preparation"]["first_activity"] == "2026-12-01"
+    assert data["preparation"]["last_activity"] == "2027-02-09"
+    assert data["preparation"]["monthly_spending"] == [
+        {"month": "2026-12", "spent_eur_minor": 100},
+        {"month": "2027-01", "spent_eur_minor": 150},
+        {"month": "2027-02", "spent_eur_minor": 300},
+    ]
+    assert [e["amount_eur_minor"] for e in data["preparation"]["largest_expenses"]] == [
+        300, 200, 100,
+    ]
+    assert data["total"]["spent_eur_minor"] == 550
+    assert sum(c["spent_eur_minor"] for c in data["by_category"]) == 550
+    assert all(c["budget_eur_minor"] is None for c in data["by_category"])
+    assert sum(w["spent_eur_minor"] for w in data["weekly_trend"]) == 550
+    assert sum(c["spent_eur_minor"] for c in data["by_country"]) == 550
+    assert data["cash_vs_card"]["cash_eur_minor"] == 550
+    assert client.get("/dashboard?month=2027-02-01").json()["total"]["spent_eur_minor"] == 400
+
+
+def test_preparation_starts_after_previous_trip_and_keeps_profiles_isolated(client, db_session):
+    from app.profiles.service import create_profile, get_active_profile
+
+    profile = get_active_profile(db_session)
+    profile.start_date = date(2027, 2, 10)
+    profile.end_date = date(2027, 3, 5)
+    previous = create_profile(db_session, {
+        "name": "Previous", "start_date": date(2026, 12, 1), "end_date": date(2027, 1, 15),
+    })
+    for on in [date(2027, 1, 15), date(2027, 1, 16), date(2027, 2, 9), date(2027, 2, 10)]:
+        _tx(db_session, kind=TransactionKind.expense, eur=100, on=on)
+    other = _tx(db_session, kind=TransactionKind.expense, eur=999, on=date(2027, 1, 20))
+    other.profile_id = previous.id
+    db_session.commit()
+    assert client.get("/dashboard?pre_trip=true").json()["total"]["spent_eur_minor"] == 200
+    previous.end_date = date(2027, 2, 9)
+    db_session.commit()
+    assert client.get("/dashboard?pre_trip=true").json()["total"]["spent_eur_minor"] == 0
+    previous.end_date = date(2027, 2, 15)
+    db_session.commit()
+    assert client.get("/dashboard?pre_trip=true").json()["total"]["spent_eur_minor"] == 0
+
+
+def test_preparation_requires_trip_dates(client, db_session):
+    from app.profiles.service import get_active_profile
+
+    profile = get_active_profile(db_session)
+    profile.start_date = profile.end_date = None
+    db_session.commit()
+    assert client.get("/dashboard?pre_trip=true").status_code == 422
+
+
+def test_preparation_insights_handles_gaps_refund_only_months_and_empty_period(db_session):
+    assert analytics.preparation_insights(db_session, date(2025, 1, 1), date(2027, 1, 1)) == {
+        "first_activity": None, "last_activity": None, "expense_count": 0,
+        "refunds_eur_minor": 0, "monthly_spending": [], "largest_expenses": [],
+    }
+    for amount in range(100, 800, 100):
+        _tx(db_session, kind=TransactionKind.expense, eur=amount, on=date(2025, 1, 1))
+    _tx(db_session, kind=TransactionKind.refund, eur=300, on=date(2026, 12, 1))
+    data = analytics.preparation_insights(db_session, date(2025, 1, 1), date(2027, 1, 1))
+    assert data["monthly_spending"] == [
+        {"month": "2025-01", "spent_eur_minor": 2800},
+        {"month": "2026-12", "spent_eur_minor": -300},
+    ]
+    assert len(data["largest_expenses"]) == 5
+    assert data["largest_expenses"][0]["amount_eur_minor"] == 700

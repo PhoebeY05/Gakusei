@@ -32,6 +32,7 @@ def list_transactions(
     category_id: int | None = None,
     kind: TransactionKind | None = None,
     needs_review: bool | None = None,
+    search: str | None = None,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
     session: Session = Depends(get_session),
@@ -42,6 +43,7 @@ def list_transactions(
         category_id=category_id,
         kind=kind.value if kind else None,
         needs_review=needs_review,
+        search=search,
         limit=limit,
         offset=offset,
     )

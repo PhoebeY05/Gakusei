@@ -12,7 +12,7 @@ type Row = import("@/api/client").BudgetPlan["rows"][number] & { amount: number 
 
 function PredictionBreakdown({ row }: { row: Row }) {
   const parts = [
-    { label: "Base living", amount: row.base },
+    { label: "Living", amount: row.base },
     { label: "Recurring payments", amount: row.recurring },
     { label: "Trips", amount: row.trips },
   ].filter((part) => part.amount > 0);
@@ -92,7 +92,7 @@ function BudgetEditor({ rows, month }: { rows: Row[]; month: string }) {
       <aside className="order-3 space-y-4" aria-label="Prediction breakdown">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Prediction breakdown</h3>
         <dl className="grid grid-cols-3 gap-4 xl:grid-cols-1">{([
-          ["Base living", rows.reduce((sum, r) => sum + r.base, 0)],
+          ["Living", rows.reduce((sum, r) => sum + r.base, 0)],
           ["Recurring", rows.reduce((sum, r) => sum + r.recurring, 0)],
           ["Trips", rows.reduce((sum, r) => sum + r.trips, 0)],
         ] as const).map(([label, amount]) => <div key={label}><dt className="text-sm text-muted-foreground">{label}</dt><dd className="mt-1 text-lg font-semibold tabular-nums">{money(amount)}</dd></div>)}</dl>
@@ -133,10 +133,10 @@ export function BudgetsPage() {
   const queries = [plan, saved];
   const title = new Date(`${target}T12:00:00`).toLocaleDateString(undefined, { month: "long", year: "numeric" });
   return <div className="page-container page-container--wide space-y-6">
-    <header><h1 className="page-title">Budget for {title}</h1><p className="page-description mt-1">Base living costs, recurring commitments and trips—all in one plan.</p></header>
-    <p className="text-sm text-muted-foreground">Base estimates use your recent spending at home, or the trip planner’s country cost estimates when there’s no history. Recurring payments form each category’s baseline. Trip days replace base days; recurring commitments remain. All amounts are in EUR, with foreign recurring payments converted using cached rates.</p>
+    <header><h1 className="page-title">Budget for {title}</h1><p className="page-description mt-1">Living costs, recurring commitments and trips—all in one plan.</p></header>
+    <p className="text-sm text-muted-foreground">Living cost estimates use your recent spending at home, or the trip planner’s country cost estimates when there’s no history. Recurring payments form each category’s baseline. Trip days replace days at home; recurring commitments remain. All amounts are in EUR, with foreign recurring payments converted using cached rates.</p>
     {queries.some((q) => q.isPending) ? <p aria-busy="true">Preparing your budget…</p> : queries.some((q) => q.isError) ? <div role="alert">{plan.error instanceof Error ? plan.error.message : "Could not load budget data."} <Button variant="outline" onClick={() => queries.forEach((q) => { void q.refetch(); })}>Retry</Button></div> : <>
-      <div className="flex flex-wrap gap-3 text-sm"><span className="rounded-full bg-muted px-3 py-1">{plan.data!.country}: {plan.data!.base_days} base days</span><span className="rounded-full bg-accent px-3 py-1">{plan.data!.trip_days} trip days</span></div>
+      <div className="flex flex-wrap gap-3 text-sm"><span className="rounded-full bg-muted px-3 py-1">{plan.data!.country}: {plan.data!.base_days} days at home</span><span className="rounded-full bg-accent px-3 py-1">{plan.data!.trip_days} trip days</span></div>
       {plan.data!.trips.length > 0 && <section className="rounded-xl border border-primary/30 bg-accent/30 p-5"><h2 className="font-semibold">Trips included in predictions</h2><div className="mt-3 grid gap-3 sm:grid-cols-2">{plan.data!.trips.map((trip) => <div key={trip.id} className="rounded-lg border border-border bg-card p-3"><div className="flex justify-between gap-3"><span className="font-medium">{trip.name}</span><span className="tabular-nums">+{money(trip.amount)}</span></div><p className="text-sm text-muted-foreground">{trip.country} · {trip.days} days this month</p></div>)}</div><p className="mt-3 text-xs text-muted-foreground">Trip amounts are already included in category predictions below. Saved budgets and your edits override those totals.</p></section>}
       <BudgetEditor key={`${profile.data?.id}-${target}`} month={target} rows={plan.data!.rows.map((row) => ({ ...row, amount: saved.data!.by_category.find((c) => c.category_id === row.id)?.budget_eur_minor ?? row.prediction }))} />
     </>}

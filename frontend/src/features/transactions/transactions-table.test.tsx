@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,6 +40,7 @@ describe("TransactionsTable type filters", () => {
       kind: "expense",
       account_id: undefined,
       limit: 200,
+      search: undefined,
     });
 
     await user.click(screen.getByRole("button", { name: "All" }));
@@ -47,6 +48,27 @@ describe("TransactionsTable type filters", () => {
       kind: undefined,
       account_id: undefined,
       limit: 200,
+      search: undefined,
     });
   });
+  it("searches with existing filters, keeps focus while loading, and clears the search", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<TransactionsTable />);
+    await user.click(screen.getByRole("button", { name: "Expense" }));
+    const input = screen.getByRole("searchbox", { name: "Search transactions" });
+    await user.type(input, "Coffee");
+    await waitFor(() => expect(mocks.useTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "Coffee", kind: "expense" }),
+    ));
+    expect(screen.getByText("No matching transactions")).toBeInTheDocument();
+    mocks.useTransactions.mockReturnValue({ isLoading: true });
+    rerender(<TransactionsTable />);
+    expect(input).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(input).toHaveValue("");
+    expect(mocks.useTransactions).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: undefined, kind: "expense" }),
+    );
+  });
+
 });

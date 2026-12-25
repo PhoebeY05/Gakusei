@@ -5,39 +5,21 @@ import type { Dashboard } from "@/api/client";
 import { useActiveProfile, useDashboard, useForecast } from "@/api/hooks";
 import { Select } from "@/components/ui/select";
 import {
-    CategoryBudgetChart,
-    CountryPie,
-    WeeklyTrendChart,
+  CategoryBudgetChart,
+  CountryPie,
+  WeeklyTrendChart,
 } from "@/features/dashboard/charts";
-import { useCountUp } from "@/lib/count-up";
+import { PreparationDashboard } from "@/features/dashboard/preparation-dashboard";
+import { SpendingTotal } from "@/features/dashboard/spending-total";
 import { countryName } from "@/lib/geo";
 import { formatMoney } from "@/lib/money";
-import { cn } from "@/lib/utils";
 import { profileMonths } from "@/lib/profile-months";
+import { cn } from "@/lib/utils";
 
 const DANGER_TEXT = "text-danger-foreground";
 
 function eur(minor: number) {
   return formatMoney(minor, "EUR");
-}
-
-function HeadlineTotal({ data }: { data: Dashboard }) {
-  const animated = useCountUp(data.total.spent_eur_minor);
-  const monthName = new Date(data.month).toLocaleDateString("en-IE", {
-    month: "long",
-    year: "numeric",
-  });
-  return (
-    <section className="rounded-lg bg-accent px-6 py-5 text-accent-foreground">
-      <h2 className="text-sm font-medium text-accent-foreground/80">
-        Spent in {monthName}
-      </h2>
-      <p className="metric-amount mt-2 tabular-nums">{eur(animated)}</p>
-      <p className="type-meta mt-1 text-accent-foreground/80 tabular-nums">
-        {formatMoney(data.total.spent_sgd_minor, "SGD")}
-      </p>
-    </section>
-  );
 }
 
 function CategoryBudgets({
@@ -56,7 +38,7 @@ function CategoryBudgets({
     >
       <h2 className="text-lg font-semibold">Spending by category</h2>
       {data.by_category.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No spending this month.</p>
+        <p className="text-sm text-muted-foreground">No spending in this period.</p>
       ) : (
         <>
           <CategoryBudgetChart data={data.by_category} />
@@ -102,7 +84,7 @@ function BaseVsTrips({ data }: { data: Dashboard }) {
   const total = base + trips || 1;
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-semibold">Base vs trips</h2>
+      <h2 className="text-sm font-semibold">Dublin vs Trips</h2>
       <div className="flex h-3 overflow-hidden rounded-full bg-muted">
         <div
           className="bg-primary"
@@ -117,7 +99,7 @@ function BaseVsTrips({ data }: { data: Dashboard }) {
         <div className="flex min-w-0 items-center justify-between gap-2">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <span className="size-2 shrink-0 rounded-full bg-primary" />
-            <span className="truncate">Dublin base</span>
+            <span className="truncate">Dublin</span>
           </span>
           <span className="shrink-0 tabular-nums text-muted-foreground">
             {eur(base)}
@@ -248,7 +230,10 @@ function ForecastWarning({ month }: { month: string }) {
 
 export function DashboardPage() {
   const profile = useActiveProfile();
-  const { options, defaultMonth } = profileMonths(profile.data);
+  const { options: months, defaultMonth } = profileMonths(profile.data);
+  const options = profile.data?.start_date
+    ? [{ value: "pre-trip", label: "Preparation" }, ...months]
+    : months;
   const scope = `${profile.data?.id}:${profile.data?.start_date}:${profile.data?.end_date}`;
   const [selection, setSelection] = useState({ scope: "", month: "" });
   const month = selection.scope === scope && options.some((option) => option.value === selection.month)
@@ -261,12 +246,12 @@ export function DashboardPage() {
       <div>
         <h1 className="page-title">Dashboard</h1>
         <p className="page-description mt-1">
-          Your spending, budgets and savings at a glance.
+          {month === "pre-trip" ? "Understand what you spent getting ready for your trip." : "Your spending, budgets and savings at a glance."}
         </p>
       </div>
-      <div className="w-full sm:w-44">
+      <div className="w-full sm:w-56">
         <Select
-          aria-label="Month"
+          aria-label="Period"
           options={options}
           disabled={profile.isLoading || profile.isError}
           value={month}
@@ -311,6 +296,15 @@ export function DashboardPage() {
 
   const data = dash.data;
 
+  if (month === "pre-trip") {
+    return (
+      <div className="page-container page-container--wide space-y-6">
+        {header}
+        <PreparationDashboard data={data} />
+      </div>
+    );
+  }
+
   return (
     <div className="page-container page-container--wide space-y-6">
       {header}
@@ -324,7 +318,7 @@ export function DashboardPage() {
 
       <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1.65fr)_minmax(17rem,1fr)]">
         <div className="contents lg:flex lg:flex-col lg:gap-6">
-          <HeadlineTotal data={data} />
+          <SpendingTotal data={data} label={`Spent in ${new Date(data.month).toLocaleDateString("en-IE", { month: "long", year: "numeric" })}`} />
           <CategoryBudgets
             data={data}
             className="order-3 md:col-span-2 lg:order-none"

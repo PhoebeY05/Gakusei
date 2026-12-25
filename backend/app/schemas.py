@@ -335,12 +335,34 @@ class CashVsCard(BaseModel):
     card_eur_minor: int
 
 
+class PreparationMonth(BaseModel):
+    month: str
+    spent_eur_minor: int
+
+
+class PreparationExpense(BaseModel):
+    id: int
+    occurred_on: date
+    merchant: str
+    amount_eur_minor: int
+
+
+class PreparationInsights(BaseModel):
+    first_activity: date | None
+    last_activity: date | None
+    expense_count: int
+    refunds_eur_minor: int
+    monthly_spending: list[PreparationMonth]
+    largest_expenses: list[PreparationExpense]
+
+
 class DashboardOut(BaseModel):
     month: date
     total: MonthTotal
     by_category: list[CategorySpendOut]
     by_country: list[CountrySpend]
     base_vs_trips: BaseVsTrips
+    preparation: PreparationInsights | None = None
     weekly_trend: list[WeekSpend]
     top_merchants: list[MerchantSpend]
     cash_vs_card: CashVsCard

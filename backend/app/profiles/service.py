@@ -13,6 +13,7 @@ whole data scope the rest of the app sees.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import select
@@ -167,3 +168,26 @@ def set_active(session: Session, profile_id: int) -> TripProfile:
     session.commit()
     session.refresh(profile)
     return profile
+
+
+def preparation_bounds(session: Session) -> tuple[date, date]:
+    """Active profile's preparation interval, excluding all preceding trip dates."""
+    profile = get_active_profile(session)
+    if profile is None or profile.start_date is None:
+        raise ProfileError("Set trip dates to view preparation expenses")
+    previous_ends = session.scalars(
+        select(TripProfile.end_date).where(
+            TripProfile.id != profile.id,
+            TripProfile.start_date <= profile.start_date,
+            TripProfile.end_date.is_not(None),
+        )
+    ).all()
+    previous_end = max(previous_ends, default=None)
+    # Overlapping or adjacent trips have an empty preparation interval.
+    if previous_end is None:
+        start = date.min
+    elif previous_end >= profile.start_date:
+        start = profile.start_date
+    else:
+        start = previous_end + timedelta(days=1)
+    return start, profile.start_date

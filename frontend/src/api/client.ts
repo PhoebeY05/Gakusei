@@ -184,6 +184,7 @@ export const api = {
     category_id?: number;
     kind?: TransactionKind;
     needs_review?: boolean;
+    search?: string;
     limit?: number;
     offset?: number;
   }) => {
@@ -225,7 +226,7 @@ export const api = {
   fxBackfill: () => request<{ updated: number }>("/fx/backfill", { method: "POST" }),
 
   getDashboard: (month?: string) =>
-    request<Dashboard>(`/dashboard${month ? `?month=${month}` : ""}`),
+    request<Dashboard>(`/dashboard${month === "pre-trip" ? "?pre_trip=true" : month ? `?month=${month}` : ""}`),
   getForecast: (month?: string) =>
     request<Forecast>(`/forecast${month ? `?month=${month}` : ""}`),
   getRunway: (body: RunwayRequest) =>
